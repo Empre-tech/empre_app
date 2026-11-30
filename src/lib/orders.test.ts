@@ -48,3 +48,8 @@ test('spokenOrderLines con el cliente al principio', () => {
   ]);
   assert.deepEqual(spokenOrderLines('zapatos new balance 204L talla 40'), [{ qty: 1, name: 'Zapatos new balance 204L talla 40', customer: null }]);
 });
+
+test('spokenOrderLines: el cliente con nombre completo y en minúscula, después del último «para»', () => {
+  assert.deepEqual(spokenOrderLines('2 yogures de fresa para jesús david olivera posada'), [{ qty: 2, name: 'Yogures de fresa', customer: 'Jesús David Olivera Posada' }]);
+  assert.deepEqual(spokenOrderLines('una crema para manos para Rosa'), [{ qty: 1, name: 'Crema para manos', customer: 'Rosa' }]);
+});

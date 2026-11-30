@@ -126,7 +126,9 @@ export function spokenOrderLines(text: string): SpokenLine[] {
     .filter(Boolean)
     .map((p) => {
       const { qty, rest } = parseQty(p);
-      const forWho = /^(.*?)\s+(?:para|de)\s+(?:(?:el|la|don|doña|dona)\s+)?([A-Za-zÁÉÍÓÚÑáéíóúñ][\wÁÉÍÓÚÑáéíóúñ]*(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ]*)?)$/.exec(rest);
+      // El cliente va después del último «para» (2026-11-29): «yogures de fresa para Jesús David Olivera». Hasta 5
+      // palabras; el dictado las escribe en minúscula y con nombres completos.
+      const forWho = /^(.*)\s+para\s+(?:(?:el|la)\s+)?((?:[A-Za-zÁÉÍÓÚÑáéíóúñü.]+\s*){1,5})$/.exec(rest);
       const name = (forWho ? forWho[1] : rest).trim();
       const customer = forWho ? titleName(forWho[2]) : shared;
       return { qty, name: name.charAt(0).toLocaleUpperCase('es') + name.slice(1), customer };
