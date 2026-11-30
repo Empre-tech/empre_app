@@ -1,3 +1,4 @@
+import { ordersApi } from '@/api/orders';
 import { CrownIcon, Ionicons } from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -53,6 +54,7 @@ const SPACE_LOOK: Record<string, { icon: IconName; bg: string; ink: string }> = 
   products: { icon: 'cube-outline', bg: colors.sandSoft, ink: colors.ink },
   agenda: { icon: 'calendar-outline', bg: colors.agendaSoft, ink: colors.agenda },
   offers: { icon: 'pricetag-outline', bg: colors.accentSoft, ink: colors.accentInk },
+  orders: { icon: 'bag-handle-outline', bg: colors.selectedSoft, ink: colors.ink },
 };
 
 const startCO = (ymd: string) => `${ymd}T00:00:00-05:00`;
@@ -106,6 +108,8 @@ export default function BusinessHubScreen() {
   const [growthOpen, setGrowthOpen] = useState(false);
   const items = useQuery({ queryKey: ['ledger', entityId, 'items'], queryFn: () => ledgerApi.items(entityId), enabled: Boolean(entityId) && FEATURES.ledger, staleTime: 60_000, retry: false });
   const insights = useQuery({ queryKey: ['ledger', entityId, 'insights'], queryFn: () => ledgerApi.insights(entityId), enabled: Boolean(entityId) && FEATURES.ledger, staleTime: 60_000, retry: false });
+  // Pedidos bajo encargo (2026-11-29): los que siguen abiertos.
+  const orderList = useQuery({ queryKey: ['orders', entityId, 'active'], queryFn: () => ordersApi.list(entityId), enabled: Boolean(entityId) && FEATURES.ledger, staleTime: 60_000, retry: false });
   const offerList = useQuery({ queryKey: ['offers', entityId], queryFn: () => offersApi.list(entityId), enabled: Boolean(entityId), staleTime: 60_000, retry: false });
   // La pregunta de un cliente que espera respuesta: la conversación más nueva de este negocio cuyo último mensaje es
   // un texto del cliente (no una respuesta de Empre AI). Se lee de la lista: abrir el chat lo marcaría como leído.
@@ -190,12 +194,18 @@ export default function BusinessHubScreen() {
   const stockAlert = (insights.data ?? []).find((i) => i.kind === 'soon' || i.kind === 'out' || i.kind === 'low');
   const nItems = items.data?.length ?? 0;
   const nUnanswered = unansweredQ.data?.data?.length ?? 0;
+  const activeOrders = orderList.data ?? [];
+  const pendingOrderLines = activeOrders.reduce((n, o) => n + o.pending, 0);
   const spaces: { key: string; title: string; sub: string; alert?: boolean; locked?: boolean; onPress: () => void }[] = [
     ...(FEATURES.ledger ? [{ key: 'finance', title: 'Finanzas', sub: owed > 0 ? `Te deben ${formatPesos(owed)}` : 'Tu caja y lo que te deben', onPress: finance }] : []),
     { key: 'products', title: 'Inventario', sub: stockAlert ? stockAlert.title : nItems > 0 ? (nItems === 1 ? '1 en tu catálogo' : `${nItems} en tu catálogo`) : `Agrega lo que ${copy.kind === 'service' ? 'ofreces' : 'vendes'}`, alert: Boolean(stockAlert), onPress: products },
     // Las citas de hoy y las que esperan respuesta ya están en la frase del día: aquí, la semana.
     ...(FEATURES.agenda ? [{ key: 'agenda', title: 'Agenda', sub: weekCount > 0 ? `Esta semana: ${weekCount} ${weekCount === 1 ? 'cita' : 'citas'}` : 'Sin citas esta semana', alert: requests > 0, onPress: agenda, ...(base && !requests && !weekCount ? { sub: 'Citas que se apartan solas', locked: true, onPress: () => setGoPro(true) } : {}) }] : []),
     { key: 'offers', title: 'Ofertas', sub: hasRunning ? timeLeftLabel(running) : 'Publica una', onPress: offers },
+    // Pedidos: para los que venden por encargo. Los servicios no los necesitan.
+    ...(FEATURES.ledger && b.business_profile !== 'service' && b.business_profile !== 'food'
+      ? [{ key: 'orders', title: 'Pedidos', sub: activeOrders.length ? `${activeOrders.length === 1 ? '1 abierto' : `${activeOrders.length} abiertos`} · ${pendingOrderLines} por entregar` : 'Lo que te encargan tus clientes', alert: activeOrders.some((o) => o.status === 'received'), onPress: go({ pathname: '/business/orders/[id]', params: { id: entityId } }) }]
+      : []),
   ];
   const later: HubRow[] = [
     // Todo lo que pasó en una línea de tiempo, con la meta del mes arriba (tablero «Actividad y meta»).
@@ -300,14 +310,14 @@ export default function BusinessHubScreen() {
         ) : null}
 
         <View style={styles.spaces} accessibilityRole="menu" accessibilityLabel="Tus espacios">
-          {spaces.map((s) => (
+          {spaces.map((s, i) => (
             <Pressable
               key={s.key}
               accessibilityRole="button"
               accessibilityLabel={`${s.title}. ${s.sub}${s.locked ? '. Es de Empre Pro' : ''}`}
               accessibilityHint={s.locked ? 'Abre Pásate a Empre Pro' : undefined}
               onPress={s.onPress}
-              style={({ pressed }) => [styles.space, s.locked && styles.spaceLocked, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.space, spaces.length % 2 === 1 && i === spaces.length - 1 && { width: '100%' }, s.locked && styles.spaceLocked, pressed && { opacity: 0.85 }]}
             >
               <View style={[styles.spaceBody, s.locked && { opacity: LOCKED_OPACITY }]}>
                 <View style={[styles.spaceIcon, { backgroundColor: SPACE_LOOK[s.key].bg }]}>
