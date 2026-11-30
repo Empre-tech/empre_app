@@ -314,10 +314,10 @@ export default function BusinessHubScreen() {
                   <Ionicons name={SPACE_LOOK[s.key].icon} size={22} color={SPACE_LOOK[s.key].ink} />
                 </View>
                 <View style={{ gap: 1 }}>
-                  <Text style={styles.spaceTitle} numberOfLines={1}>
+                  <Text style={styles.spaceTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                     {s.title}
                   </Text>
-                  <Text style={styles.spaceSub} numberOfLines={2}>
+                  <Text style={styles.spaceSub} numberOfLines={2} maxFontSizeMultiplier={1.3}>
                     {s.sub}
                   </Text>
                 </View>
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   dsMoney: { color: colors.finance },
   btnRed: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.brandRef },
   btnRedText: { ...typeScale.title, color: colors.ink },
-  spaces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  spaces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   space: { width: '48.8%', minHeight: 92, justifyContent: 'space-between', gap: 6, padding: 12, borderRadius: 16, backgroundColor: colors.surface, ...softShadow },
   spaceBody: { flex: 1, justifyContent: 'space-between', gap: 6 },
   spaceLocked: { backgroundColor: colors.well },

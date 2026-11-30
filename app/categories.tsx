@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...cardShadow },
   title: { flex: 1, fontSize: 20, fontFamily: fonts.display.bold, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '31.5%', alignItems: 'center', gap: 6, marginBottom: spacing.sm },
+  cell: { width: '30.5%', alignItems: 'center', gap: 6, marginBottom: spacing.sm },
   tile: { width: '100%', aspectRatio: 1 },
   cellText: { fontSize: 12.5, fontFamily: fonts.ui.bold, color: colors.ink, textAlign: 'center' },
 });

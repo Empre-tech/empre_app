@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   welcomeHead: { alignItems: 'center', gap: 10 },
   welcomeTitle: { marginTop: 4, textAlign: 'center', fontSize: 20, lineHeight: 24, fontFamily: fonts.display.bold, color: colors.ink },
   welcomeBody: { maxWidth: 300, textAlign: 'center', fontSize: 13.5, lineHeight: 19, fontFamily: fonts.ui.semibold, color: colors.muted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   gridCell: { width: '48.5%' },
   sugCard: { minHeight: 76, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, justifyContent: 'space-between', gap: 8 },
   sugIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

@@ -42,6 +42,7 @@ function TabPillIcon({ name, focused }: { name: IconName; focused: boolean }) {
 const TAB_META: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Inicio', icon: 'home-outline' },
   offers: { label: 'Ofertas', icon: 'pricetag-outline' },
+  negocios: { label: 'Negocios', icon: 'storefront-outline' },
   chats: { label: 'Mensajes', icon: 'chatbubble-outline' },
   profile: { label: 'Perfil', icon: 'person-outline' },
 };
@@ -91,8 +92,8 @@ export default function TabsLayout() {
               const a11yLabel =
                 route.name === 'chats'
                   ? messagesA11y(inbox.messages)
-                  : route.name === 'profile' && inbox.requests > 0
-                    ? `Perfil, ${inbox.requests} solicitudes por revisar`
+                  : route.name === 'negocios' && inbox.requests > 0
+                    ? `Negocios, ${inbox.requests} solicitudes por revisar`
                     : meta.label;
 
               return (
@@ -104,7 +105,7 @@ export default function TabsLayout() {
                         <Text style={styles.badgeText}>{msgBadge}</Text>
                       </View>
                     ) : null}
-                    {route.name === 'profile' && inbox.requests > 0 ? <View style={styles.dot} /> : null}
+                    {route.name === 'negocios' && inbox.requests > 0 ? <View style={styles.dot} /> : null}
                   </View>
                   <Text style={[styles.label, focused && styles.labelOn]} numberOfLines={1}>
                     {meta.label}
@@ -117,6 +118,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
         <Tabs.Screen name="offers" options={{ title: 'Ofertas' }} />
+        <Tabs.Screen name="negocios" options={{ title: 'Negocios' }} />
         <Tabs.Screen name="chats" options={{ title: 'Mensajes' }} />
         <Tabs.Screen name="profile" options={{ title: 'Perfil' }} />
       </Tabs>
@@ -140,8 +142,8 @@ const styles = StyleSheet.create({
   },
   tabItem: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  pillBox: { width: 56, height: 28, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', width: 56, height: 28, borderRadius: 14, backgroundColor: colors.brandRefSoft },
+  pillBox: { width: 52, height: 28, alignItems: 'center', justifyContent: 'center' },
+  pill: { position: 'absolute', width: 52, height: 28, borderRadius: 14, backgroundColor: colors.brandRefSoft },
   label: { fontFamily: fonts.ui.semibold, fontSize: 12, marginTop: 3, color: OFF },
   labelOn: { color: colors.ink },
   badge: {

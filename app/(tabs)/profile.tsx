@@ -1,13 +1,13 @@
 import { Ionicons } from '@/components/Icon';
 import Constants from 'expo-constants';
-import { useQuery, useQueryClient, useQueries } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { notifyError } from '@/components/Notice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { agendaApi } from '@/api/agenda';
-import { entitiesApi, usersApi } from '@/api/endpoints';
+import { usersApi } from '@/api/endpoints';
 import { claimsApi } from '@/api/offers';
 import { loadSavedClaims } from '@/claims/claimStore';
 import { claimDate, mergeClaims, monthClaims, monthSummary, savedIn } from '@/lib/claims';
@@ -17,21 +17,15 @@ import { Avatar } from '@/components/Avatar';
 import { initAnalytics, isAnalyticsEnabled, setAnalyticsEnabled } from '@/analytics/track';
 import { FEATURES } from '@/config';
 import { SignInPrompt } from '@/components/SignInPrompt';
-import { formatMessageTime, verificationLabel } from '@/lib/format';
 import { pickImage } from '@/lib/images';
-import { useInboxSummary } from '@/chat/useInboxSummary';
-import { requestsLabel } from '@/lib/inbox';
-import { ledgerApi } from '@/api/ledger';
 import { formatPesos } from '@/lib/ledger';
-import { todayCO } from '@/lib/finance';
-import { getPhoneFlag, setPhoneFlag } from '@/lib/phoneFlags';
 import { myInterests } from '@/lib/interests';
 import { clearInterests, useInterestSignals } from '@/lib/interestStore';
 import { ART_LABEL } from '@/lib/offerHome';
 import { openLegal } from '@/lib/legal';
 import { ScreenGlow } from '@/components/ScreenGlow';
 import { AsiSaleSheet } from '@/components/AsiSaleSheet';
-import { hasFacts, keptOf, keptPreview, savedPreview, totalPreview, type Preview } from '@/lib/asiSale';
+import { savedPreview, type Preview } from '@/lib/asiSale';
 import { dayWhen } from '@/lib/placeCard';
 import { colors, fonts, typeScale } from '@/theme';
 
@@ -39,7 +33,6 @@ const version = Constants.expoConfig?.version;
 
 
 export default function ProfileScreen() {
-  const inbox = useInboxSummary();
   const { status, user, signOut, refreshUser } = useAuth();
   // Medición anónima de uso (se puede apagar; al apagarla se cambia el identificador de la instalación).
   const [analyticsOn, setAnalyticsOn] = useState(true);
@@ -69,43 +62,8 @@ export default function ProfileScreen() {
       : nextWhen ? `${comingAppts} · la próxima ${nextWhen}` : `${comingAppts} que vienen`;
   const following = useQuery({ queryKey: ['my-favorites'], queryFn: usersApi.favorites, enabled: status === 'signedIn', staleTime: 5 * 60_000 });
   const favCount = following.data?.length ?? 0;
-  const mine = useQuery({
-    queryKey: ['my-entities'],
-    queryFn: entitiesApi.mine,
-    enabled: status === 'signedIn',
-  });
-  // El negocio en el que estás trabajando: lo recuerda este teléfono.
-  const [activeId, setActiveId] = useState<string | null>(null);
-  // «Así sale» (tablero «Cada cifra con su porqué»): qué cifra se tocó. La hoja es una vista previa; el detalle, en su dueño.
-  const [peek, setPeek] = useState<{ kind: 'kept'; id: string } | { kind: 'total' } | { kind: 'saved' } | null>(null);
-  useEffect(() => {
-    void getPhoneFlag('active-business').then(setActiveId);
-  }, []);
-  const entities = mine.data ?? [];
-  const active = entities.find((e) => e.id === activeId)?.id ?? entities[0]?.id;
-  const pick = (id: string) => {
-    setActiveId(id);
-    void setPhoneFlag('active-business', id);
-  };
-  const today = todayCO();
-  const todays = useQueries({
-    queries: entities.map((e) => ({
-      queryKey: ['ledger', e.id, 'analytics', today, today, 'prev'],
-      queryFn: () => ledgerApi.analytics(e.id, { from: today, to: today, compare: 'prev' as const }),
-      staleTime: 60_000,
-      retry: false,
-      enabled: status === 'signedIn',
-    })),
-  });
-  const salesOf = (id: string) => todays[entities.findIndex((e) => e.id === id)]?.data?.current;
-  // Lo que te quedó hoy (entró menos salió), por negocio y entre todos: solo suman los que tuvieron movimiento.
-  const allKept = entities.map((e) => ({ id: e.id, name: e.name, kept: keptOf(salesOf(e.id)) }));
-  const anyFacts = allKept.some((x) => hasFacts(x.kept));
-  const allLeft = allKept.reduce((sum, x) => sum + (hasFacts(x.kept) ? x.kept.left : 0), 0);
-  // Lo principal de la vista previa (la venta más grande, los gastos más grandes): solo cuando se abre.
-  const peekId = peek?.kind === 'kept' ? peek.id : null;
-  const peekSales = useQuery({ queryKey: ['ledger', peekId, 'sales', today], queryFn: () => ledgerApi.sales(peekId!, { from: today, to: today, limit: 100 }), enabled: Boolean(peekId), staleTime: 60_000, retry: false });
-  const peekOut = useQuery({ queryKey: ['ledger', peekId, 'expenses', today], queryFn: () => ledgerApi.expenses(peekId!, { from: today, to: today, limit: 100 }), enabled: Boolean(peekId), staleTime: 60_000, retry: false });
+  // «Así sale» de lo ahorrado en el mes. Los negocios viven en su propia pestaña (2026-11-29).
+  const [peek, setPeek] = useState<{ kind: 'saved' } | null>(null);
 
   if (status !== 'signedIn' || !user) {
     return (
@@ -133,171 +91,21 @@ export default function ProfileScreen() {
     }
   };
 
-  const hasBusiness = (mine.data ?? []).length > 0;
-  const peekKept = peek?.kind === 'kept' ? keptOf(salesOf(peek.id)) : null;
-  const peekName = peek?.kind === 'kept' ? (entities.find((e) => e.id === peek.id)?.name ?? '') : '';
   const preview: Preview | null = !peek
     ? null
-    : peek.kind === 'kept'
-      ? hasFacts(peekKept)
-        ? keptPreview(peekName, peekKept, peekSales.data, peekOut.data, formatMessageTime(new Date(stripNow).toISOString()))
-        : null
-      : peek.kind === 'total'
-        ? totalPreview(allKept)
-        : savedPreview(
-            monthClaims(allClaims, stripNow).map((c) => ({ claim: c, saved: savedIn(c), at: claimDate(c) })),
-            new Intl.DateTimeFormat('es-CO', { month: 'long' }).format(new Date(stripNow)),
-          );
-  const owner =
-    peek?.kind === 'kept'
-      ? {
-          label: 'Ver el detalle en Empre Finance',
-          money: true,
-          onPress: () => {
-            setPeek(null);
-            router.push({ pathname: '/business/ledger/[id]', params: { id: peek.id } });
-          },
-        }
-      : peek?.kind === 'saved'
-        ? {
-            label: 'Ver tus QR en Mis salidas',
-            onPress: () => {
-              setPeek(null);
-              router.push('/salidas');
-            },
-          }
-        : undefined;
-
-  // Una carta por negocio, como los medios de pago en Finance (tablero «Mi negocio» · Perfil, 2026-11-14): la activa
-  // abierta y las otras apiladas con su cabecera. La cifra es lo que te quedó hoy y se toca para ver «Así sale».
-  const ordered = [...entities].sort((a, b) => (a.id === active ? -1 : b.id === active ? 1 : 0));
-  const businesses = (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <Text style={styles.eyebrow} accessibilityRole="header">
-          {`MIS NEGOCIOS${entities.length > 1 ? ` · ${entities.length}` : ''}`}
-        </Text>
-        {entities.length > 1 && anyFacts ? (
-          <Pressable accessibilityRole="button" onPress={() => setPeek({ kind: 'total' })} hitSlop={10}>
-            <Text style={styles.hint}>{`Ver los ${entities.length} ›`}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {/* Con varios: lo que te quedó entre todos. Con uno, la carta ya lo dice */}
-      {entities.length > 1 && anyFacts ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Te quedó hoy entre tus ${entities.length} negocios: ${formatPesos(allLeft)}. Ver así sale`} onPress={() => setPeek({ kind: 'total' })} style={styles.totalRow}>
-          <Text style={styles.totalValue}>{formatPesos(allLeft)}</Text>
-          <Text style={styles.totalLabel}>{`te quedó hoy entre los ${entities.length}`}</Text>
-        </Pressable>
-      ) : null}
-      {mine.isLoading ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : mine.isError ? (
-        <Text style={styles.empty}>No pudimos cargar tus negocios.</Text>
-      ) : (
-        <View>
-          {ordered.map((entity, i) => {
-            const isActive = entity.id === active;
-            const k = keptOf(salesOf(entity.id));
-            const reqs = inbox.byEntity.get(entity.id)?.requests ?? 0;
-            // El estado va como etiqueta propia y nunca se corta; la categoría cede si falta espacio.
-            const state = entity.verification_status === 'verified' ? null : verificationLabel(entity.verification_status);
-            if (!isActive) {
-              return (
-                <Pressable
-                  key={entity.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${entity.name}. Toca para trabajar en él`}
-                  onPress={() => pick(entity.id)}
-                  style={[styles.closed, { backgroundColor: i % 2 ? colors.glowTop : colors.selectedSoft }, i === 1 ? styles.closedFirst : styles.closedNext, i < ordered.length - 1 && styles.closedCovered]}
-                >
-                  <View style={styles.bizHead}>
-                    <BizLogo uri={entity.profile_url} name={entity.name} size={36} />
-                    <View style={styles.bizText}>
-                      <Text style={styles.closedName} numberOfLines={1}>
-                        {entity.name}
-                      </Text>
-                      <Text style={styles.bizCat} numberOfLines={1}>
-                        {[entity.category_name, state].filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                    {/* Sin hechos, sin cifra: nunca un $0 */}
-                    {hasFacts(k) ? (
-                      <Pressable accessibilityRole="button" accessibilityLabel={`${entity.name}: te quedó hoy ${formatPesos(k.left)}. Ver así sale`} onPress={() => setPeek({ kind: 'kept', id: entity.id })} hitSlop={8} style={styles.amountBox}>
-                        <Text style={styles.closedAmount}>{formatPesos(k.left)}</Text>
-                      </Pressable>
-                    ) : (
-                      <Text style={styles.noFacts}>Sin ventas</Text>
-                    )}
-                  </View>
-                </Pressable>
-              );
-            }
-            const hub = () => router.push({ pathname: '/business/hub/[id]', params: { id: entity.id } });
-            return (
-              <View key={entity.id} style={styles.biz}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`${entity.name}${state ? `, ${state.toLocaleLowerCase('es')}` : ''}. Abrir mi negocio`} onPress={hub} style={styles.bizHead}>
-                  <BizLogo uri={entity.profile_url} name={entity.name} size={42} />
-                  <View style={styles.bizText}>
-                    <Text style={styles.bizName} numberOfLines={1}>
-                      {entity.name}
-                    </Text>
-                    <View style={styles.stateRow}>
-                      {state ? (
-                        <View style={styles.stateChip}>
-                          <Text style={styles.stateText}>{state}</Text>
-                        </View>
-                      ) : null}
-                      <Text style={styles.bizCat} numberOfLines={1}>
-                        {entity.category_name}
-                      </Text>
-                    </View>
-                  </View>
-                </Pressable>
-                {/* Una cifra y una línea. Vender, canjear y la agenda viven en el botón Empre (un rol por lugar) */}
-                {hasFacts(k) ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${entity.name}: te quedó hoy ${formatPesos(k.left)}. Ver así sale`}
-                    onPress={() => setPeek({ kind: 'kept', id: entity.id })}
-                    style={styles.kept}
-                  >
-                    <Text style={styles.keptValue}>{formatPesos(k.left)}</Text>
-                    <Text style={styles.keptLine} numberOfLines={1}>
-                      {['te quedó hoy', k.count ? `${k.count} ${k.count === 1 ? 'venta' : 'ventas'}` : null, k.entered ? `entró ${formatPesos(k.entered)}` : null].filter(Boolean).join(' · ')}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <View style={styles.kept}>
-                    <Text style={styles.keptLine}>Sin ventas hoy</Text>
-                  </View>
-                )}
-                <View style={styles.bizFoot}>
-                  {reqs > 0 ? (
-                    <Pressable accessibilityRole="link" accessibilityLabel={`${entity.name}: ${requestsLabel(reqs)}. Ver agenda`} onPress={() => router.push({ pathname: '/business/agenda/[id]', params: { id: entity.id } })} style={styles.footReq}>
-                      <View style={styles.footDot} />
-                      <Text style={styles.footText} numberOfLines={1}>
-                        {requestsLabel(reqs)}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <View style={{ flex: 1 }} />
-                  )}
-                  <Pressable accessibilityRole="link" onPress={hub} hitSlop={10}>
-                    <Text style={styles.footLink}>Abrir mi negocio ›</Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
-      {/* Sumar otro: la última carta, punteada */}
-      <Pressable accessibilityRole="button" onPress={() => router.push('/business/new')} style={styles.createBtn}>
-        <Text style={styles.createText}>+ Sumar otro negocio</Text>
-      </Pressable>
-    </View>
-  );
+    : savedPreview(
+        monthClaims(allClaims, stripNow).map((c) => ({ claim: c, saved: savedIn(c), at: claimDate(c) })),
+        new Intl.DateTimeFormat('es-CO', { month: 'long' }).format(new Date(stripNow)),
+      );
+  const owner = peek
+    ? {
+        label: 'Ver tus QR en Mis salidas',
+        onPress: () => {
+          setPeek(null);
+          router.push('/salidas');
+        },
+      }
+    : undefined;
 
   return (
     <View style={styles.screen}>
@@ -318,21 +126,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {hasBusiness || mine.isLoading ? businesses : null}
-      <AsiSaleSheet
-        preview={preview}
-        onClose={() => setPeek(null)}
-        owner={owner}
-        onRow={
-          peek?.kind === 'total'
-            ? (id) => {
-                // Cada negocio del total lleva a su propio detalle en Finance.
-                setPeek(null);
-                router.push({ pathname: '/business/ledger/[id]', params: { id } });
-              }
-            : undefined
-        }
-      />
+      <AsiSaleSheet preview={preview} onClose={() => setPeek(null)} owner={owner} />
 
       <View style={styles.section}>
         <Text style={styles.eyebrow} accessibilityRole="header">
@@ -350,17 +144,6 @@ export default function ProfileScreen() {
           <Tile icon="shield-checkmark-outline" title="Lo que Agent sabe" sub="Y lo que nunca guarda" onPress={() => router.push('/agent/privacy')} />
         </View>
       </View>
-
-      {!hasBusiness && !mine.isLoading ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/business/new')} style={styles.invite}>
-          <Ionicons name="storefront-outline" size={22} color={colors.ink} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.rowLabel}>¿Vendes algo o das un servicio?</Text>
-            <Text style={styles.rowSub}>Súmalo gratis en 2 min. Sigues siendo cliente igual.</Text>
-          </View>
-          <Text style={styles.inviteLink}>Crear ›</Text>
-        </Pressable>
-      ) : null}
 
       <View style={styles.section}>
         <Text style={styles.eyebrow} accessibilityRole="header">
@@ -476,23 +259,15 @@ function MenuRow({ icon, label, sub, onPress, first, danger }: { icon: keyof typ
   );
 }
 
-function BizLogo({ uri, name, size }: { uri?: string; name: string; size: number }) {
-  return (
-    <View style={[styles.bizIcon, { width: size, height: size, borderRadius: size * 0.28 }]}>
-      {uri ? <Avatar uri={uri} name={name} size={size} /> : <Ionicons name="storefront-outline" size={size * 0.46} color={colors.ink} />}
-    </View>
-  );
-}
-
 /** Una tarjeta de «Lo tuyo»: las cuatro iguales, el título en una línea y el número en la línea gris. */
 function Tile({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
       <Ionicons name={icon} size={18} color={colors.ink} />
-      <Text style={styles.tileTitle} numberOfLines={1}>
+      <Text style={styles.tileTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {title}
       </Text>
-      <Text style={styles.tileSub}>{sub}</Text>
+      <Text style={styles.tileSub} numberOfLines={2} maxFontSizeMultiplier={1.3}>{sub}</Text>
     </Pressable>
   );
 }
@@ -511,7 +286,7 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, alignSelf: 'flex-start', minHeight: 44 },
   totalValue: { ...typeScale.figure, color: colors.finance },
   totalLabel: { ...typeScale.body, color: colors.muted },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   tile: { width: '48.6%', minHeight: 96, padding: 12, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   tileTitle: { ...typeScale.title, color: colors.ink },
   tileSub: { ...typeScale.body, color: colors.muted },

@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 10, paddingTop: 22 },
   heroTitle: { marginTop: 6, fontFamily: fonts.display.bold, fontSize: 20, lineHeight: 24, color: colors.ink, textAlign: 'center' },
   heroBody: { maxWidth: 300, fontFamily: fonts.ui.semibold, fontSize: 13.5, lineHeight: 19, color: colors.muted, textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 18 },
   gridCell: { width: '48.6%' },
   sugCard: { minHeight: 80, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, justifyContent: 'space-between', gap: 8 },
   sugIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

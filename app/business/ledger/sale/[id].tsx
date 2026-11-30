@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
   tabPill: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   tabPillOn: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primary },
   tabPillText: { fontSize: 14, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  tilesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tilesGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   loadingWhat: { gap: 16 },
   tileWrap: { width: '48.5%' },
   tile: { flexGrow: 1, minHeight: 104, justifyContent: 'space-between', gap: 4, padding: 14, borderRadius: 20, backgroundColor: colors.surface, ...softShadow },

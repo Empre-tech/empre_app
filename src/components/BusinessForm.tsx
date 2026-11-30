@@ -359,7 +359,7 @@ export function BusinessForm({ initial, draft }: Props) {
               queryClient.invalidateQueries({ queryKey: ['entities'] }),
               queryClient.invalidateQueries({ queryKey: ['my-entities'] }),
             ]);
-            router.replace('/(tabs)/profile');
+            router.replace('/(tabs)/negocios');
           } catch (e) {
             setError(e instanceof Error ? e.message : 'No pudimos eliminar el negocio.');
             setSaving(false);
