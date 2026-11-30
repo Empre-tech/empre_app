@@ -27,8 +27,8 @@ import { TrackModeChips } from '@/components/inventory/TrackModeChips';
 import { examplesFor } from '@/lib/examples';
 import { orderSaid } from '@/lib/orders';
 import { OrderReview } from '@/components/orders/OrderReview';
-import { addToOpenOrder, toLineInputs, useOrderData, type OrderDraftLine } from '@/components/orders/orderDraft';
-import type { Order } from '@/api/orders';
+import { addToOpenOrder, latestOpen, orderLabel, toLineInputs, useOrderData, type OrderDraftLine } from '@/components/orders/orderDraft';
+import { ordersApi, type Order } from '@/api/orders';
 import { addedProductsText, dictatedProducts, productName, splitPrice, type DictatedProduct } from '@/lib/voiceProducts';
 import { availabilityLine, countFromWords, dictatedPrice, inventoryIntent, isMoneyTalk, isPriceStatement, itemNamedIn, sameNameItem, similarItems } from '@/lib/voiceNewItem';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
@@ -232,6 +232,11 @@ export function VoiceSheet({
   const [orderDone, setOrderDone] = useState<Order | null>(null);
   const [orderBusy, setOrderBusy] = useState(false);
   const orderData = useOrderData(visible && !isSearch ? entityId : '');
+  // Con varios proveedores puede haber varios pedidos abiertos: se elige a cuál va (por defecto, el último usado).
+  const openOrders = useQuery({ queryKey: ['orders', entityId, 'active'], queryFn: () => ordersApi.list(entityId), enabled: Boolean(orderDraft) && Boolean(entityId) });
+  const [orderTarget, setOrderTarget] = useState<string | null>(null);
+  const openList = (openOrders.data ?? []).filter((o) => o.status === 'open');
+  const targetId = orderTarget ?? latestOpen(openOrders.data ?? [])?.id ?? 'new';
   const [actions, setActions] = useState<VoiceAction[]>([]);
   const [done, setDone] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
@@ -424,6 +429,7 @@ export function VoiceSheet({
       const drafts = orderData.read(forOrder);
       if (drafts.length) {
         setOrderPhones({});
+        setOrderTarget(null);
         setOrderDraft({ text: t, drafts });
         return true;
       }
@@ -728,16 +734,27 @@ export function VoiceSheet({
                   setPhones={setOrderPhones}
                 />
               </ScrollView>
+              {openList.length ? (
+                <View style={{ gap: 6 }}>
+                  <Text style={styles.cardMeta}>¿A qué pedido va?</Text>
+                  <View style={styles.wrap}>
+                    {openList.map((o) => (
+                      <Chip key={o.id} label={orderLabel(o)} selected={targetId === o.id} onPress={() => setOrderTarget(o.id)} />
+                    ))}
+                    <Chip icon="add" label="Nuevo pedido" selected={targetId === 'new'} onPress={() => setOrderTarget('new')} />
+                  </View>
+                </View>
+              ) : null}
               {error ? <Text style={styles.error}>{error}</Text> : null}
               <View style={{ gap: spacing.sm }}>
                 <Button
-                  title="Agregar al pedido"
+                  title={targetId === 'new' ? 'Agregar a un pedido nuevo' : 'Agregar al pedido'}
                   disabled={!orderDraft.drafts.length}
                   loading={orderBusy}
                   onPress={() => {
                     setOrderBusy(true);
                     setError(null);
-                    void addToOpenOrder(entityId, toLineInputs(orderDraft.drafts, orderData.customers, orderPhones))
+                    void addToOpenOrder(entityId, toLineInputs(orderDraft.drafts, orderData.customers, orderPhones), targetId)
                       .then((o) => {
                         void qc.invalidateQueries({ queryKey: ['orders', entityId] });
                         void qc.invalidateQueries({ queryKey: ['ledger', entityId, 'parties'] });

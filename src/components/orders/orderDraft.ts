@@ -66,10 +66,23 @@ export function toLineInputs(drafts: OrderDraftLine[], customers: PartyBalance[]
   });
 }
 
-/** Agrega al pedido que está recibiendo pedidos; si no hay uno, lo abre (con el proveedor del último). */
-export async function addToOpenOrder(entityId: string, lines: OrderLineInput[]): Promise<Order> {
-  const active = await ordersApi.list(entityId);
-  let target = active.find((o) => o.status === 'open');
-  if (!target) target = await ordersApi.create(entityId, { id: newClientId(), supplier_id: active[0]?.supplier_id });
-  return ordersApi.addLines(entityId, target.id, lines);
+/** El pedido abierto al que se anotó por última vez: con varios proveedores puede haber varios abiertos. */
+export function latestOpen(orders: Order[]): Order | undefined {
+  return orders.filter((o) => o.status === 'open').sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+}
+
+/** Cómo se llama un pedido en una lista corta: por su proveedor, o por su número si aún no tiene. */
+export function orderLabel(o: Order): string {
+  return o.supplier?.name ? `${o.supplier.name} · n.º ${o.number}` : `Pedido n.º ${o.number}`;
+}
+
+/**
+ * Agrega a un pedido: el elegido (`orderId`), uno nuevo (`'new'`) o, sin decir, el último abierto. Si no hay ninguno
+ * abierto, abre uno.
+ */
+export async function addToOpenOrder(entityId: string, lines: OrderLineInput[], orderId?: string): Promise<Order> {
+  let id = orderId && orderId !== 'new' ? orderId : undefined;
+  if (!id && orderId !== 'new') id = latestOpen(await ordersApi.list(entityId))?.id;
+  if (!id) id = (await ordersApi.create(entityId, { id: newClientId() })).id;
+  return ordersApi.addLines(entityId, id, lines);
 }

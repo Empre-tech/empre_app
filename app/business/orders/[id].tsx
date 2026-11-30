@@ -29,19 +29,19 @@ export default function OrdersScreen() {
   const history = useQuery({ queryKey: ['orders', entityId, 'history'], queryFn: () => ordersApi.list(entityId, true), enabled: Boolean(entityId) && showHistory });
   const open = (orderId: string) => router.push({ pathname: '/business/orders/order', params: { entityId, orderId } });
   const create = useMutation({
-    mutationFn: () => ordersApi.create(entityId, { id: newClientId(), supplier_id: active.data?.[0]?.supplier_id }),
+    mutationFn: () => ordersApi.create(entityId, { id: newClientId() }),
     onSuccess: (o) => {
       void qc.invalidateQueries({ queryKey: ['orders', entityId] });
       open(o.id);
     },
   });
   const list = active.data ?? [];
-  // Sin pensar en «pedidos» (2026-11-29): al entrar se abre el que está recibiendo pedidos; si no hay ninguno, se
-  // abre uno nuevo. La lista completa sale con «Ver todos los pedidos».
+  // Sin pensar en «pedidos» (2026-11-29): con un solo pedido activo y abierto se entra directo; sin ninguno, se abre
+  // uno. Con varios (un pedido por proveedor) se muestra la lista para elegir.
   const routed = useRef(false);
   useEffect(() => {
     if (allParam || routed.current || !active.data) return;
-    const current = active.data.find((o) => o.status === 'open');
+    const current = active.data.length === 1 && active.data[0].status === 'open' ? active.data[0] : undefined;
     if (current) {
       routed.current = true;
       router.replace({ pathname: '/business/orders/order', params: { entityId, orderId: current.id } });
@@ -78,8 +78,8 @@ export default function OrdersScreen() {
         )}
 
         {create.isError ? <Text style={styles.error}>{create.error instanceof Error ? create.error.message : 'No se pudo crear el pedido.'}</Text> : null}
-        {/* Solo un pedido recibe a la vez: «Nuevo pedido» aparece cuando el anterior ya se envió. */}
-        {!list.some((o) => o.status === 'open') ? <Button title="Nuevo pedido" onPress={() => create.mutate()} loading={create.isPending} /> : null}
+        {/* Un pedido por proveedor: puede haber varios abiertos a la vez. */}
+        <Button title={list.some((o) => o.status === 'open') ? 'Nuevo pedido para otro proveedor' : 'Nuevo pedido'} variant={list.length ? 'secondary' : 'primary'} onPress={() => create.mutate()} loading={create.isPending} />
 
         <Pressable accessibilityRole="button" onPress={() => setShowHistory((v) => !v)} style={styles.historyToggle} hitSlop={8}>
           <Text style={styles.link}>{showHistory ? 'Ocultar el historial' : 'Ver el historial'}</Text>
@@ -111,14 +111,14 @@ function OrderCard({ order: o, onPress }: { order: Order; onPress: () => void })
     <Pressable accessibilityRole="button" accessibilityLabel={`Pedido ${o.number}. ${st.label}. ${facts.join(', ')}`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View style={styles.cardHead}>
         <Text style={styles.cardTitle} numberOfLines={1}>
-          {o.title || `Pedido n.º ${o.number}`}
+          {o.title || o.supplier?.name || 'Sin proveedor todavía'}
         </Text>
         <View style={[styles.chip, o.status === 'received' && styles.chipAlert]}>
           <Text style={styles.chipText}>{st.label}</Text>
         </View>
       </View>
       <Text style={styles.muted} numberOfLines={1}>
-        {[o.supplier?.name ? `Proveedor: ${o.supplier.name}` : 'Sin proveedor', dateOf(o.created_at)].join(' · ')}
+        {[`Pedido n.º ${o.number}`, dateOf(o.created_at)].join(' · ')}
       </Text>
       <Text style={styles.facts} numberOfLines={1}>
         {facts.join(' · ')}

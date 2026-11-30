@@ -36,7 +36,7 @@ export default function OrderScreen() {
   const [error, setError] = useState<string | null>(null);
   const [anotar, setAnotar] = useState<{ preset: PresetCustomer | null } | null>(null);
   const [dictar, setDictar] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<null | 'send' | 'pick'>(null);
   const done = (o: Order) => {
     qc.setQueryData(key, o);
     void qc.invalidateQueries({ queryKey: ['orders', entityId, 'active'] });
@@ -93,10 +93,18 @@ export default function OrderScreen() {
 
   return (
     <View style={styles.screen}>
-      <SubScreenHeader title={o.title || `Pedido n.º ${o.number}`} subtitle={st.label} />
+      <SubScreenHeader title={o.title || `Pedido n.º ${o.number}`} subtitle={o.supplier ? `${st.label} · ${o.supplier.name}` : st.label} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 220 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Steps status={o.status} />
         <Text style={styles.muted}>{st.hint}</Text>
+        {/* Un pedido por proveedor (2026-11-29): a la vista para no confundir un pedido con otro. */}
+        <Pressable accessibilityRole="button" disabled={closed} onPress={() => setSending('pick')} style={styles.supplierRow}>
+          <Ionicons name="storefront-outline" size={20} color={colors.ink} />
+          <Text style={[styles.lineText, { flex: 1 }]} numberOfLines={1}>
+            {o.supplier ? `Proveedor: ${o.supplier.name}` : 'Elige a qué proveedor le vas a pedir'}
+          </Text>
+          {!closed ? <Text style={styles.link}>{o.supplier ? 'Cambiar' : 'Elegir'}</Text> : null}
+        </Pressable>
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         {lines.length === 0 ? (
@@ -173,7 +181,7 @@ export default function OrderScreen() {
             </View>
           ) : null}
           {o.status === 'open' && lines.length ? (
-            <Pressable accessibilityRole="button" onPress={() => setSending(true)} style={styles.sendBar}>
+            <Pressable accessibilityRole="button" onPress={() => setSending('send')} style={styles.sendBar}>
               <Ionicons name="logo-whatsapp" size={18} color={colors.ink} />
               <Text style={styles.sendText} numberOfLines={1}>
                 {`${o.supplier ? `Enviar a ${o.supplier.name.split(' ')[0]}` : 'Enviar al proveedor'} · ${units} ${units === 1 ? 'producto' : 'productos'}`}
@@ -185,7 +193,7 @@ export default function OrderScreen() {
             <View style={{ gap: spacing.sm }}>
               <Button title="Llegó la mercancía" onPress={() => update.mutate({ status: 'received' })} loading={update.isPending} />
               <View style={styles.twoLinks}>
-                <Pressable accessibilityRole="button" onPress={() => setSending(true)} hitSlop={8}>
+                <Pressable accessibilityRole="button" onPress={() => setSending('send')} hitSlop={8}>
                   <Text style={styles.link}>Ver lo que pediste</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={() => update.mutate({ status: 'open' })} hitSlop={8}>
@@ -201,15 +209,19 @@ export default function OrderScreen() {
       <AnotarSheet visible={anotar !== null} entityId={entityId} preset={anotar?.preset ?? null} busy={addLines.isPending} onAdd={(l) => addLines.mutate(l)} onClose={() => setAnotar(null)} />
       <DictarSheet visible={dictar} entityId={entityId} busy={addLines.isPending} onAdd={(l) => addLines.mutate(l)} onClose={() => setDictar(false)} />
       <SendSheet
-        visible={sending}
+        visible={sending !== null}
+        pickOnly={sending === 'pick'}
         entityId={entityId}
         order={o}
         business={business.data?.name}
-        onClose={() => setSending(false)}
-        onPick={(id) => update.mutate({ supplier_id: id })}
+        onClose={() => setSending(null)}
+        onPick={(id) => {
+          update.mutate({ supplier_id: id });
+          if (sending === 'pick') setSending(null);
+        }}
         onClear={() => update.mutate({ clear_supplier: true })}
         onSent={() => {
-          setSending(false);
+          setSending(null);
           if (o.status === 'open') update.mutate({ status: 'sent' });
         }}
       />
@@ -257,7 +269,7 @@ function LineRow({ line: l, canDeliver, canRemove, onDeliver, onRemove }: { line
 }
 
 /** Enviar al proveedor: quién es, lo que vas a comprar (sin nombres de clientes) y el botón de WhatsApp. */
-function SendSheet({ visible, entityId, order: o, business, onClose, onPick, onClear, onSent }: { visible: boolean; entityId: string; order: Order; business?: string; onClose: () => void; onPick: (id: string) => void; onClear: () => void; onSent: () => void }) {
+function SendSheet({ visible, pickOnly, entityId, order: o, business, onClose, onPick, onClear, onSent }: { visible: boolean; pickOnly?: boolean; entityId: string; order: Order; business?: string; onClose: () => void; onPick: (id: string) => void; onClear: () => void; onSent: () => void }) {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
@@ -287,7 +299,7 @@ function SendSheet({ visible, entityId, order: o, business, onClose, onPick, onC
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           <View style={styles.cardHead}>
             <Text style={[styles.emptyTitle, { flex: 1 }]} accessibilityRole="header">
-              Enviar al proveedor
+              {pickOnly ? 'Proveedor de este pedido' : 'Enviar al proveedor'}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} hitSlop={10}>
               <Ionicons name="close" size={24} color={colors.ink} />
@@ -303,7 +315,7 @@ function SendSheet({ visible, entityId, order: o, business, onClose, onPick, onC
                   </Text>
                   <Text style={styles.muted}>{o.supplier.phone || 'Sin celular: eliges a quién mandárselo'}</Text>
                 </View>
-                {o.status === 'open' ? (
+                {o.status === 'open' || pickOnly ? (
                   <Pressable accessibilityRole="button" onPress={onClear} hitSlop={8}>
                     <Text style={styles.link}>Cambiar</Text>
                   </Pressable>
@@ -326,6 +338,7 @@ function SendSheet({ visible, entityId, order: o, business, onClose, onPick, onC
                 <PartyPicker entityId={entityId} kind="supplier" value={null} onChange={(p) => (p ? onPick(p.id) : undefined)} onNew={(name) => setDraft(name)} placeholder="Busca o escribe el nombre del proveedor" />
               </View>
             )}
+            {pickOnly ? null : (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Lo que vas a comprar</Text>
               {list.map((r) => (
@@ -335,9 +348,16 @@ function SendSheet({ visible, entityId, order: o, business, onClose, onPick, onC
               ))}
               <Text style={styles.muted}>Al proveedor no le llegan los nombres de tus clientes.</Text>
             </View>
+            )}
           </ScrollView>
-          <Button title={o.supplier ? `Enviar a ${o.supplier.name.split(' ')[0]} por WhatsApp` : 'Compartir la lista por WhatsApp'} onPress={send} disabled={!list.length} />
-          {o.status === 'open' ? <Button title="Ya lo pedí de otra forma" variant="ghost" onPress={onSent} disabled={!list.length} /> : null}
+          {pickOnly ? (
+            <Button title="Listo" variant="secondary" onPress={onClose} />
+          ) : (
+            <>
+              <Button title={o.supplier ? `Enviar a ${o.supplier.name.split(' ')[0]} por WhatsApp` : 'Compartir la lista por WhatsApp'} onPress={send} disabled={!list.length} />
+              {o.status === 'open' ? <Button title="Ya lo pedí de otra forma" variant="ghost" onPress={onSent} disabled={!list.length} /> : null}
+            </>
+          )}
         </View>
       </KeyboardSheet>
     </Modal>
@@ -375,6 +395,7 @@ const styles = StyleSheet.create({
   micLabel: { ...typeScale.label, fontFamily: fonts.ui.semibold, color: colors.ink },
   sendBar: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.financeSoft },
   sendText: { ...typeScale.body, flex: 1, fontFamily: fonts.ui.semibold, color: colors.ink },
+  supplierRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   twoLinks: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(43,38,34,0.35)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 16, gap: 12 },

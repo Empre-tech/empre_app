@@ -493,7 +493,9 @@ export default function OffersScreen() {
   );
   const inCity = city ? ` en ${city}` : '';
   const activeCount = knownOffers.filter((o) => Date.parse(o.ends_at) > now).length;
-  const heroLine = !data ? 'Buscando ofertas cerca…' : activeCount ? `${activeCount === 1 ? '1 oferta activa' : `${activeCount} ofertas activas`} cerca` : 'Hoy no hay ofertas cerca · mira lo que venden';
+  // Sin ofertas vigentes cerca (2026-11-29): se dice claro, en vez de dejar la pestaña vacía.
+  const noOffers = Boolean(data) && !q && activeCount === 0;
+  const heroLine = !data ? 'Buscando ofertas cerca…' : activeCount ? `${activeCount === 1 ? '1 oferta activa' : `${activeCount} ofertas activas`} cerca` : 'Hoy no hay ofertas cerca';
 
   const home = !showAll;
   const closeAll = () => {
@@ -755,7 +757,7 @@ export default function OffersScreen() {
               : null}
 
             {/* 4 · Lo de la lente elegida (cuando aún no hay secciones: búsqueda, categoría o pocas ofertas) */}
-            {data && show !== 'services' && lensMeta && offerRails.length === 0 ? (
+            {data && !noOffers && show !== 'services' && lensMeta && offerRails.length === 0 ? (
               <Reveal key={`lens|${key}|${lensKey}`} style={styles.sec}>
                 {header(lensMeta.title, lensKey === 'buscado' || lensKey === 'canjea' ? `${lensMeta.why}${inCity}` : lensMeta.why)}
                 {lensKey === 'buscado' && data.searched.terms.length ? (
@@ -770,7 +772,7 @@ export default function OffersScreen() {
                     <Showcase key={lensKey} items={lensTop} now={now} onOpen={open} />
                   </View>
                 ) : (
-                  <Text style={styles.none}>{openOnly ? 'Nada abierto ahora en esta lente. Quita «Abiertos ahora» para ver el resto.' : 'Ahora no hay ofertas para esto. Mira abajo el catálogo.'}</Text>
+                  <Text style={styles.none}>{openOnly ? 'Nada abierto ahora en esta lente. Quita «Abiertos ahora» para ver el resto.' : 'Ahora no hay ofertas para esto.'}</Text>
                 )}
                 {lensRest.length ? (
                   <View style={styles.grid}>
@@ -783,6 +785,7 @@ export default function OffersScreen() {
             ) : null}
 
             {data && !lenses.length && show !== 'services' && activeCount > 0 ? <Text style={styles.quietLine}>{heroLine}</Text> : null}
+            {noOffers ? <NoOffers place={zoneSel?.name ?? (city || null)} /> : null}
 
           </>
         ) : null}
@@ -1072,12 +1075,25 @@ function Chip({ label, icon, active, onPress, soft }: { label: string; icon?: st
   );
 }
 
+/** Ninguna oferta vigente cerca: se dice y se ofrece lo que sí hay. */
+function NoOffers({ place }: { place: string | null }) {
+  const router = useRouter();
+  return (
+    <View style={styles.empty}>
+      <Ionicons name="pricetag-outline" size={36} color={colors.muted} />
+      <Text style={styles.emptyTitle}>No hay ofertas activas ahora</Text>
+      <Text style={styles.emptyText}>{`Cuando un negocio${place ? ` en ${place}` : ' cerca'} publique una oferta, aparece aquí. Mientras tanto, mira lo que venden.`}</Text>
+      <Button title="Ver lo que venden cerca" variant="secondary" onPress={() => router.push('/cerca')} />
+    </View>
+  );
+}
+
 function EmptyOffers({ searching }: { searching: boolean }) {
   const router = useRouter();
   return (
     <View style={styles.empty}>
       <Ionicons name="pricetag-outline" size={36} color={colors.muted} />
-      <Text style={styles.emptyTitle}>{searching ? 'Nada con esa búsqueda' : 'Aún no hay servicios ni ofertas aquí'}</Text>
+      <Text style={styles.emptyTitle}>{searching ? 'Nada con esa búsqueda' : 'Aún no hay ofertas aquí'}</Text>
       <Text style={styles.emptyText}>{searching ? 'Prueba con otra palabra, otra zona o pregúntale a Empre AI.' : 'Explora el mapa para ver negocios cerca.'}</Text>
       {searching ? (
         <Button title="Preguntarle a Empre AI" variant="secondary" onPress={() => router.push('/ask')} />
