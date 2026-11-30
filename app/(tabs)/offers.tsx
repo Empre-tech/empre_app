@@ -84,12 +84,14 @@ type Coords = { latitude: number; longitude: number };
 const COMPACT_AT = 72; // px bajados para pasar a la barra compacta
 const MINI_H = 60; // alto de la barra compacta (la lista no queda debajo al saltar a una zona)
 
+// Ofertas muestra solo promociones (2026-11-29): lo que vende cada negocio ya está en Inicio y en «Cerca».
 const VITRINA_FILTERS: { key: VitrinaFilter; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: 'all', label: 'Todo', icon: 'grid-outline' },
-  { key: 'offers', label: 'Con oferta', icon: 'flame-outline' },
-  { key: 'services', label: 'Catálogo y servicios', icon: 'pricetag-outline' },
-  { key: 'open', label: 'Abierto ahora', icon: 'time-outline' },
+  { key: 'all', label: 'Todas', icon: 'flame-outline' },
+  { key: 'open', label: 'Abiertas ahora', icon: 'time-outline' },
 ];
+
+/** Solo lo que tiene promoción: los productos del catálogo sin oferta no salen en esta pestaña. */
+const onlyOffers = (list: MarketItem[]) => list.filter((o) => o.kind !== 'service');
 
 /**
  * Vitrina Unificada de Empre (Ofertas + Catálogo de Servicios y Productos):
@@ -308,7 +310,7 @@ export default function OffersScreen() {
         }
       }
     }
-    return filterVitrinaItems(merged, vitrinaFilter);
+    return onlyOffers(filterVitrinaItems(merged, vitrinaFilter));
   }, [rawAllItems, nearbyBiz, catalogsByEntity, q, askItems, bizById, vitrinaFilter, resolvePhoto]);
 
   const saved = useRef('');
@@ -344,7 +346,7 @@ export default function OffersScreen() {
 
   // Ítems combinados para la portada: ofertas cercanas + servicios destacados del catálogo de negocios cercanos
   const mergedNear = useMemo(
-    () => mergeCatalogIntoMarket(data?.near ?? [], nearbyBiz, catalogsByEntity, resolvePhoto),
+    () => onlyOffers(mergeCatalogIntoMarket(data?.near ?? [], nearbyBiz, catalogsByEntity, resolvePhoto)),
     [data?.near, nearbyBiz, catalogsByEntity, resolvePhoto],
   );
 
@@ -439,9 +441,8 @@ export default function OffersScreen() {
     else goToList(z.id);
     setPin(null);
   };
-  const show: ShowFilter = vitrinaFilter === 'offers' || vitrinaFilter === 'services' ? vitrinaFilter : 'all';
+  const show = 'offers' as ShowFilter;
   const tags: FilterTag[] = [
-    ...(show !== 'all' ? [{ key: 'show', label: show === 'offers' ? 'Solo ofertas' : 'Solo catálogo', onRemove: () => setVitrinaFilter('all') }] : []),
     ...(sort !== 'near' ? [{ key: 'sort', label: sort === 'ends' ? 'Terminan pronto' : 'Mayor ahorro', onRemove: () => setSort('near') }] : []),
     ...(openOnly ? [{ key: 'open', label: 'Abiertos ahora', onRemove: () => setOpenOnly(false) }] : []),
   ];
@@ -567,7 +568,7 @@ export default function OffersScreen() {
                 ref={searchRef}
                 value={text}
                 onChangeText={setText}
-                placeholder={city ? `Busca un servicio, producto u oferta en ${city}` : 'Busca un servicio, producto u oferta'}
+                placeholder={city ? `Busca ofertas en ${city}` : 'Busca ofertas: cortes, tenis, almuerzos…'}
                 placeholderTextColor={colors.muted}
                 style={styles.searchInput}
                 accessibilityLabel="Buscar en el catálogo y ofertas"
@@ -890,12 +891,6 @@ export default function OffersScreen() {
 
             {alertZone && show !== 'services' ? <OfferAlertCard zoneId={alertZone.id} zoneName={alertZone.name} categoryId={alertCat?.id} categoryName={alertCat?.name} /> : null}
 
-            {!q ? (
-              <Pressable accessibilityRole="link" onPress={() => router.push('/cerca')} style={({ pressed }) => [styles.moreLink, pressed && { opacity: 0.8 }]}>
-                <Text style={styles.moreLinkText}>Todo lo que venden cerca</Text>
-                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-              </Pressable>
-            ) : null}
           </>
         ) : null}
 
@@ -912,7 +907,7 @@ export default function OffersScreen() {
                   <Reveal key={`${s}|${key}`} delay={Math.min(i, 3) * 70} style={styles.sec}>
                     {s === 'near' ? (
                       <>
-                        {header('Cerca de ti', 'Ofertas y servicios de catálogo a menos de 3 km')}
+                        {header('Cerca de ti', 'Ofertas a menos de 3 km')}
                         {rail(mergedNear)}
                       </>
                     ) : s === 'searched' ? (
@@ -923,17 +918,17 @@ export default function OffersScreen() {
                             <Chip key={t.term} label={t.label} active={data.searched.term === t.term} soft onPress={() => setTerm(t.term)} />
                           ))}
                         </ScrollView>
-                        {data.searched.items.length ? rail(data.searched.items) : <Text style={styles.none}>Ahora no hay ofertas para esto. Mira abajo los servicios del catálogo.</Text>}
+                        {onlyOffers(data.searched.items).length ? rail(onlyOffers(data.searched.items)) : <Text style={styles.none}>Ahora no hay ofertas para esto.</Text>}
                       </>
                     ) : s === 'trending' ? (
                       <>
                         {header('Tendencia', `Las que más se están reclamando${inCity}, últimas 48 h`)}
-                        {rail(data.trending)}
+                        {rail(onlyOffers(data.trending))}
                       </>
                     ) : (
                       <>
                         {header(data.for_you.top_rated ? `Mejor valoradas${city ? ` de ${city}` : ''}` : 'Recomendado para ti', data.for_you.top_rated ? 'Según las reseñas de quienes fueron' : 'Según lo que sigues y reclamas')}
-                        {rail(data.for_you.items)}
+                        {rail(onlyOffers(data.for_you.items))}
                       </>
                     )}
                   </Reveal>
@@ -961,8 +956,8 @@ export default function OffersScreen() {
                     q
                       ? ''
                       : hasLoc
-                        ? 'Catálogo al día y ofertas vigentes, lo más cercano primero'
-                        : 'Catálogo al día y ofertas vigentes',
+                        ? 'Ofertas vigentes, lo más cercano primero'
+                        : 'Ofertas vigentes',
                   )}
                   {data && data.zones.length ? (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.terms}>
@@ -1033,8 +1028,6 @@ export default function OffersScreen() {
         visible={filtersOpen}
         zones={[...(coords ? [{ id: '', name: 'Cerca de ti', on: !picked }] : []), ...(data?.zones ?? []).map((z) => ({ id: z.id, name: z.name, on: picked?.id === z.id }))]}
         onZone={pickZone}
-        show={show}
-        onShow={setVitrinaFilter}
         sorts={sortOptions(hasLoc)}
         sort={sortNow}
         onSort={setSort}

@@ -110,8 +110,9 @@ export function FiltersSheet({
   visible: boolean;
   zones: { id: string; name: string; on: boolean }[];
   onZone: (id: string) => void;
-  show: ShowFilter;
-  onShow: (s: ShowFilter) => void;
+  /** Sin `onShow` no se ofrece elegir qué mostrar (en Ofertas solo hay promociones). */
+  show?: ShowFilter;
+  onShow?: (s: ShowFilter) => void;
   sorts: { key: MarketSort; label: string }[];
   sort: MarketSort;
   onSort: (s: MarketSort) => void;
@@ -145,6 +146,7 @@ export function FiltersSheet({
               </View>
             </View>
           ) : null}
+          {onShow ? (
           <View style={styles.group}>
             <Text style={styles.groupLabel}>Mostrar</Text>
             <View style={styles.opts}>
@@ -153,6 +155,7 @@ export function FiltersSheet({
               <Option label="Solo catálogo" on={show === 'services'} onPress={() => onShow('services')} />
             </View>
           </View>
+          ) : null}
           <View style={styles.group}>
             <Text style={styles.groupLabel}>Ordenar</Text>
             <View style={styles.opts}>
