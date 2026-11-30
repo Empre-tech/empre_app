@@ -156,9 +156,10 @@ export function inventoryIntent(text: string): InvIntent | null {
     return name ? { kind: 'new', name } : null;
   }
   // Sin la palabra «inventario» (2026-11-24): «quiero agregar zapatos Nike» también es un producto nuevo, siempre que no
-  // hable de plata, ventas o citas («agrega un gasto de 20 mil», «agrega que le vendí a Juan» siguen su camino).
+  // hable de ventas, gastos o citas («agrega un gasto de 20 mil», «agrega que le vendí a Juan» siguen su camino). Con
+  // precio también (2026-11-29): «agrega zapatos Nike a 200 mil, gorra 50 mil» es el catálogo dictado.
   const bare = new RegExp(`^(?:(?:quiero|quisiera|voy a|vamos a|necesito|ayudame a|me ayudas a) )?(?:incluir|incluye|agregar|agrega|agregale|anadir|anade|meter|mete) ${art}(.+)$`).exec(t);
-  if (bare && !new RegExp(`^${QTY} `).test(bare[1]) && !/\d|\bmil\b|\bpesos?\b|\blucas?\b|\bvent|\bvend|\bgast|\bpag|\bcobr|\bfia|\babon|\bdeb|\bcompr|\bcita|\bcliente|\bnota|\brecordatorio|\bque\b|\bmeta\b/.test(bare[1])) {
+  if (bare && !new RegExp(`^${QTY} `).test(bare[1]) && !/\bvent|\bvend|\bgast|\bpag|\bcobr|\bfia|\babon|\bdeb|\bcompr|\bcita|\bcliente|\bnota|\brecordatorio|\bque\b|\bmeta\b/.test(bare[1])) {
     const name = cleanName(bare[1]);
     if (name) return { kind: 'new', name };
   }

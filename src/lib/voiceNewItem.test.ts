@@ -122,5 +122,5 @@ test('inventoryIntent: «quiero agregar zapatos Nike» sin decir «inventario» 
   assert.deepEqual(inventoryIntent('quiero agregar zapatos Nike'), { kind: 'new', name: 'zapatos nike' });
   assert.deepEqual(inventoryIntent('Agrega unos tenis Adidas'), { kind: 'new', name: 'tenis adidas' });
   assert.equal(inventoryIntent('agrega que le vendí a Juan'), null);
-  assert.equal(inventoryIntent('agregar unos zapatos de 250 mil'), null);
+  assert.deepEqual(inventoryIntent('agregar unos zapatos de 250 mil'), { kind: 'new', name: 'zapatos de 250 mil' });
 });

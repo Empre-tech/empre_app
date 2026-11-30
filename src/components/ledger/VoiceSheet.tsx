@@ -9,7 +9,7 @@ import { ApiError } from '@/api/client';
 import { entitiesApi } from '@/api/endpoints';
 import { ledgerApi, type AdjustReason, type InventoryItem, type VoiceAction, type VoiceLine, type VoiceResult } from '@/api/ledger';
 import { answerFor, askWhichReading, destinationLabel, MODULE_COPY, numberQuestions, otherJob, serverModule, type AssistantModule, type NumberAnswer, type OtherJob } from '@/lib/assistantRoute';
-import { useEntitySections } from '@/api/sections';
+import { sectionsApi, useEntitySections } from '@/api/sections';
 import { Button } from '@/components/Button';
 import { Chispa } from '@/components/ai/Chispa';
 import { TypeIn } from '@/components/chat/EmpreVoice';
@@ -24,6 +24,7 @@ import { liveParse } from '@/lib/voiceLive';
 import { liveRows, micLevel, phaseCopy, voicePhase, wordTone, type LiveRow, type WordTone } from '@/lib/voiceStage';
 import { linesTotal, pickVariant, reopenVariants, splitByVariants, visibleVariants, withVariantChoices } from '@/lib/voiceVariants';
 import { TrackModeChips } from '@/components/inventory/TrackModeChips';
+import { addedProductsText, dictatedProducts, productName, splitPrice, type DictatedProduct } from '@/lib/voiceProducts';
 import { availabilityLine, countFromWords, dictatedPrice, inventoryIntent, isMoneyTalk, isPriceStatement, itemNamedIn, sameNameItem, similarItems } from '@/lib/voiceNewItem';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
 import { KeyboardSheet } from '@/components/KeyboardSheet';
@@ -218,6 +219,8 @@ export function VoiceSheet({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VoiceResult | null>(null);
   const [answer, setAnswer] = useState<{ name: string; text: string; exact: InventoryItem | null; rows: InventoryItem[] } | null>(null);
+  // Varios productos dictados de una vez (2026-11-29): «zapatos Nike 200 mil, gorra Puma 50 mil».
+  const [bulk, setBulk] = useState<{ text: string; rows: DictatedProduct[] } | null>(null);
   const [actions, setActions] = useState<VoiceAction[]>([]);
   const [done, setDone] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
@@ -297,6 +300,7 @@ export function VoiceSheet({
       setErrorCode(null);
       setResult(null);
       setAnswer(null);
+      setBulk(null);
       setOther(null);
       setNumbers(null);
     setAiReply(null);
@@ -417,9 +421,24 @@ export function VoiceSheet({
       return true;
     }
     if (intent.kind === 'new') {
-      // Un producto para agregar: si no existe, la tarjeta ofrece crearlo (con sección y precio) o elegir uno parecido.
-      const known = sameNameItem(intent.name, items);
-      startLocal(t, [{ client_id: newClientId(), type: 'stock', amount: 0, words: '', method: 'cash', days_ago: 0, item_ref: known?.ref, item_name: known?.name ?? intent.name, level: 'ok', warnings: known ? ['Ya está en tu inventario: marca cómo está.'] : [] }]);
+      // Varios productos en una frase van a una lista para revisar y guardar juntos (2026-11-29).
+      const said = addedProductsText(t) ?? intent.name;
+      let sectionNames: string[] = [];
+      try {
+        sectionNames = (await qc.fetchQuery({ queryKey: ['sections', entityId, 'sell'], queryFn: () => sectionsApi.forEntity(entityId, 'sell'), staleTime: 60_000 })).sections.filter((x) => x.kind === 'sell').map((x) => x.name);
+      } catch {
+        // sin secciones, igual se arma la lista
+      }
+      const many = dictatedProducts(said, sectionNames);
+      if (many.length > 1) {
+        setBulk({ text: t, rows: many });
+        return true;
+      }
+      // Un producto para agregar: si no existe, la tarjeta ofrece crearlo (con sección y precio) o elegir uno parecido. El
+      // nombre va sin el precio; la tarjeta lo limpia («zapatos new balance 204L» → «New Balance 204L» en Zapatos).
+      const raw = splitPrice(said).rest || intent.name;
+      const known = sameNameItem(raw, items) ?? sameNameItem(productName(raw, sectionNames).name, items);
+      startLocal(t, [{ client_id: newClientId(), type: 'stock', amount: 0, words: '', method: 'cash', days_ago: 0, item_ref: known?.ref, item_name: known?.name ?? raw, level: 'ok', warnings: known ? ['Ya está en tu inventario: marca cómo está.'] : [] }]);
       return true;
     }
     startLocal(t, [localMove(intent.name, intent.kind, intent.qty, items, intent.kind === 'remove' ? intent.reason : 'otro')]);
@@ -451,6 +470,7 @@ export function VoiceSheet({
     setAiReply(null);
     setDoubt(null);
     setAnswer(null);
+    setBulk(null);
     setText('');
   };
 
@@ -579,7 +599,9 @@ export function VoiceSheet({
         ? 'Vas a preguntar por tus números: sale de lo que anotaste y no gasta tu tope.'
         : mode !== 'search' && text.trim() && rows.length === 0 && !listening && !busy
       ? liveIntent?.kind === 'new'
-        ? `Vas a agregar «${liveIntent.name}» a tu inventario.`
+        ? dictatedProducts(addedProductsText(text) ?? liveIntent.name, []).length > 1
+          ? `Vas a agregar ${dictatedProducts(addedProductsText(text) ?? liveIntent.name, []).length} productos a tu inventario.`
+          : `Vas a agregar «${splitPrice(addedProductsText(text) ?? liveIntent.name).rest}» a tu inventario.`
         : liveIntent?.kind === 'ask'
         ? `Vas a preguntar si hay «${liveIntent.name}».`
         : liveIntent?.kind === 'add' && mode === 'inventory'
@@ -613,7 +635,7 @@ export function VoiceSheet({
       <KeyboardSheet style={styles.backdrop}>
         {/* La franja de arriba cierra solo si no estás escribiendo (2026-11-24): al abrir el teclado la hoja se mueve y un
             toque de más la cerraba, con lo escrito. */}
-        <Pressable style={{ height: insets.top + 24 }} onPress={result || answer || keyboardOpen || text.trim() ? undefined : onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
+        <Pressable style={{ height: insets.top + 24 }} onPress={result || answer || bulk || keyboardOpen || text.trim() ? undefined : onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           {done ? (
             <View style={styles.doneBox}>
@@ -638,6 +660,18 @@ export function VoiceSheet({
                 <Button title="Listo" onPress={onClose} />
               </View>
             </View>
+          ) : bulk ? (
+            <BulkProducts
+              entityId={entityId}
+              heard={bulk.text}
+              rows={bulk.rows}
+              onBack={again}
+              onSaved={(saved) => {
+                setSavedList(saved);
+                setBulk(null);
+                setDone(true);
+              }}
+            />
           ) : answer ? (
             <>
               <AiHead status="tu inventario" />
@@ -1375,15 +1409,16 @@ function LinePrices({ action: a, onChange }: { action: VoiceAction; onChange: (p
 
 function NewItemCard({ entityId, heard, action: a, onChange, onRemove }: { entityId: string; heard: string; action: VoiceAction; onChange: (p: Partial<VoiceAction>) => void; onRemove: () => void }) {
   const qc = useQueryClient();
-  // El nombre se puede corregir antes de agregarlo (2026-11-24): la voz no siempre lo escribe como lo vendes.
-  const [draftName, setDraftName] = useState(() => {
-    const n = a.item_name?.trim() ?? '';
-    return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
-  });
-  const name = draftName.trim().replace(/\s+/g, ' ');
   const inventory = useQuery({ queryKey: ['ledger', entityId, 'inventory'], queryFn: () => ledgerApi.inventory(entityId), staleTime: 60_000 });
   const sections = useEntitySections(entityId, 'sell');
   const list = (sections.data ?? []).filter((s) => s.kind === 'sell');
+  // El nombre limpio (2026-11-29): «zapatos new balance 204L» queda «New Balance 204L» y «zapatos» elige la sección.
+  // Se puede corregir antes de agregarlo: la voz no siempre lo escribe como lo vendes.
+  const auto = productName(a.item_name?.trim() ?? '', list.map((s) => s.name));
+  const [typed, setTyped] = useState<string | null>(null);
+  const draftName = typed ?? auto.name;
+  const setDraftName = (v: string) => setTyped(v);
+  const name = draftName.trim().replace(/\s+/g, ' ');
   const supplySections = useEntitySections(entityId, 'supply');
   const supplyList = (supplySections.data ?? []).filter((s) => s.kind === 'supply');
   const [supplySectionId, setSupplySectionId] = useState<string | null>(null);
@@ -1394,7 +1429,7 @@ function NewItemCard({ entityId, heard, action: a, onChange, onRemove }: { entit
   const [sectionId, setSectionId] = useState<string | null>(null);
   // La sección se adivina por los parecidos («zapatos» → donde están los otros zapatos) y las demás quedan detrás de
   // «Cambiar» (2026-11-24): todas a la vista era mucho.
-  const guessed = list.find((s) => similar.some((i) => (i as { section?: string }).section === s.name))?.id;
+  const guessed = list.find((s) => s.name === auto.section)?.id ?? list.find((s) => similar.some((i) => (i as { section?: string }).section === s.name))?.id;
   const section = sectionId ?? guessed ?? list[0]?.id ?? null;
   const [pickSection, setPickSection] = useState(false);
   const add = useMutation({
@@ -1514,6 +1549,112 @@ function NewItemCard({ entityId, heard, action: a, onChange, onRemove }: { entit
         <Button title={kind === 'product' ? `Agregar «${name}»` : `Agregar «${name}» a insumos`} variant="secondary" disabled={!canAdd} loading={add.isPending} onPress={() => add.mutate()} />
       </View>
     </View>
+  );
+}
+
+/**
+ * Varios productos dictados de una vez (2026-11-29): una fila por producto con su nombre, precio y sección, para corregir
+ * lo que haga falta y guardarlos todos con un solo botón.
+ */
+function BulkProducts({ entityId, heard, rows: initial, onBack, onSaved }: { entityId: string; heard: string; rows: DictatedProduct[]; onBack: () => void; onSaved: (saved: VoiceAction[]) => void }) {
+  const qc = useQueryClient();
+  const sections = useEntitySections(entityId, 'sell');
+  const list = (sections.data ?? []).filter((s) => s.kind === 'sell');
+  const [rows, setRows] = useState(() => initial.map((r) => ({ key: newClientId(), name: r.name, price: r.price ?? 0, section: r.section, sectionId: null as string | null })));
+  const [picking, setPicking] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const sectionOf = (r: (typeof rows)[number]) => r.sectionId ?? list.find((s) => s.name === r.section)?.id ?? list[0]?.id ?? null;
+  const patchRow = (key: string, p: Partial<(typeof rows)[number]>) => setRows((l) => l.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  const ready = rows.filter((r) => r.name.trim().length >= 2);
+  const save = useMutation({
+    mutationFn: async () => {
+      const saved: VoiceAction[] = [];
+      for (const r of ready) {
+        const name = r.name.trim().replace(/\s+/g, ' ');
+        try {
+          const item = await catalogApi.create(entityId, { name, price: r.price > 0 ? r.price : null, price_from: false, section_id: sectionOf(r) ?? undefined, kind: 'product' });
+          saved.push({ client_id: r.key, type: 'stock', amount: r.price, words: '', method: 'cash', days_ago: 0, item_ref: item.id, item_name: name, warnings: [] } as VoiceAction);
+          setRows((l) => l.filter((x) => x.key !== r.key));
+        } catch (e) {
+          setFailed(`No se pudo agregar «${name}». ${e instanceof Error ? e.message : ''}`.trim());
+          throw e;
+        }
+      }
+      return saved;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['ledger', entityId] });
+      void qc.invalidateQueries({ queryKey: ['catalog', entityId] });
+      void qc.invalidateQueries({ queryKey: ['sections', entityId] });
+    },
+    onSuccess: (saved) => onSaved(saved),
+  });
+  return (
+    <>
+      <AiHead status="tu catálogo" />
+      <Text style={styles.title}>{`Vas a agregar ${ready.length} ${ready.length === 1 ? 'producto' : 'productos'}`}</Text>
+      <Text style={styles.heard} numberOfLines={3}>
+        Dijiste: «{heard}»
+      </Text>
+      <ScrollView style={{ maxHeight: 470 }} contentContainerStyle={{ gap: spacing.md }} keyboardShouldPersistTaps="handled">
+        {rows.map((r, i) => {
+          const sid = sectionOf(r);
+          return (
+            <View key={r.key} style={styles.card}>
+              <View style={styles.cardHead}>
+                <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
+                <Text style={styles.cardType}>{`Producto ${i + 1}`}</Text>
+                <View style={{ flex: 1 }} />
+                <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${r.name}`} onPress={() => setRows((l) => l.filter((x) => x.key !== r.key))} hitSlop={10}>
+                  <Ionicons name="close" size={20} color={colors.muted} />
+                </Pressable>
+              </View>
+              <TextInput
+                value={r.name}
+                onChangeText={(v) => patchRow(r.key, { name: v })}
+                placeholder="Nombre del producto"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="sentences"
+                maxLength={80}
+                style={styles.newPartyInput}
+                accessibilityLabel={`Nombre del producto ${i + 1}`}
+              />
+              <AmountField value={r.price} onChange={(n) => patchRow(r.key, { price: n })} />
+              {list.length > 1 && picking !== r.key ? (
+                <View style={styles.partyRow}>
+                  <Text style={[styles.cardMeta, { flex: 1 }]} numberOfLines={1}>
+                    {`Sección: ${list.find((s) => s.id === sid)?.name ?? '—'}`}
+                  </Text>
+                  <Pressable accessibilityRole="button" onPress={() => setPicking(r.key)} hitSlop={8}>
+                    <Text style={styles.link}>Cambiar</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {list.length > 1 && picking === r.key ? (
+                <View style={styles.wrap}>
+                  {list.map((s) => (
+                    <Chip
+                      key={s.id}
+                      label={s.name}
+                      selected={sid === s.id}
+                      onPress={() => {
+                        patchRow(r.key, { sectionId: s.id });
+                        setPicking(null);
+                      }}
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </ScrollView>
+      {failed ? <Text style={styles.error}>{failed}</Text> : null}
+      <View style={{ gap: spacing.sm }}>
+        <Button title={ready.length > 1 ? `Agregar los ${ready.length}` : 'Agregar'} disabled={ready.length === 0} loading={save.isPending} onPress={() => { setFailed(null); save.mutate(); }} />
+        <Button title="Volver a decirlo" variant="ghost" onPress={onBack} />
+      </View>
+    </>
   );
 }
 
