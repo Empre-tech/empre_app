@@ -57,3 +57,17 @@ test('addedProductsText conserva las comas de la lista', () => {
   assert.equal(addedProductsText('quiero agregar zapatos new balance 204L en mi inventario'), 'zapatos new balance 204L');
   assert.equal(addedProductsText('vendí dos camisas'), null);
 });
+
+const shop = ['Granos y abarrotes', 'Bebidas', 'Lácteos y huevos', 'Carnes y pollo', 'Snacks y dulces', 'Aseo del hogar', 'Cuidado personal'];
+
+test('dictatedProducts en una tienda: secciones por lo que es y sin repetir el verbo', () => {
+  assert.deepEqual(dictatedProducts('agregar a mi inventario pan de leche 1200 también agregar litro de leche 6000', shop), [
+    { name: 'Pan de leche', price: 1200, section: 'Granos y abarrotes' },
+    { name: 'Litro de leche', price: 6000, section: 'Lácteos y huevos' },
+  ]);
+  assert.deepEqual(dictatedProducts('agrega gaseosa 3 mil y jabón rey 2 mil', shop).map((p) => p.section), ['Bebidas', 'Aseo del hogar']);
+});
+
+test('productName: pan va a Panes en una panadería', () => {
+  assert.equal(productName('pan de queso', ['Panes', 'Pasteles y tortas', 'Galletas', 'Bebidas']).section, 'Panes');
+});

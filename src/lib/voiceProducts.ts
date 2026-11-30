@@ -40,7 +40,22 @@ const NOUN_GROUPS: string[][] = [
   ['proteina', 'creatina', 'suplemento', 'preentreno'],
   ['llanta', 'rin'],
   ['aceite', 'lubricante'],
+  // Tienda, minimercado y panadería (2026-11-29): «pan de leche» va a Granos y abarrotes, «litro de leche» a Lácteos.
+  ['pan', 'mogolla', 'pandebono', 'almojabana', 'roscon', 'calado', 'tostada', 'croissant'],
+  ['grano', 'abarrote', 'arroz', 'frijol', 'lenteja', 'garbanzo', 'arveja', 'aceite', 'azucar', 'sal', 'panela', 'harina', 'pasta', 'espagueti', 'cafe', 'chocolate', 'atun', 'sardina', 'enlatado', 'maiz', 'salsa', 'mayonesa', 'pan', 'avena'],
+  ['lacteo', 'leche', 'queso', 'yogur', 'yogurt', 'kumis', 'mantequilla', 'margarina', 'arequipe', 'huevo', 'cuajada', 'suero'],
+  ['bebida', 'gaseosa', 'jugo', 'agua', 'refresco', 'malta', 'energizante', 'te', 'cola', 'soda'],
+  ['carne', 'res', 'cerdo', 'pollo', 'chorizo', 'salchicha', 'embutido', 'jamon', 'mortadela', 'costilla', 'pechuga', 'tocino', 'chuleta'],
+  ['snack', 'dulce', 'papita', 'chito', 'galleta', 'chocolatina', 'bombon', 'chicle', 'mani', 'golosina', 'gomita'],
+  ['aseo', 'jabon', 'detergente', 'limpido', 'cloro', 'suavizante', 'escoba', 'trapero', 'esponja', 'lavaloza', 'desinfectante', 'ambientador'],
+  ['cuidado', 'desodorante', 'crema dental', 'cepillo', 'papel higienico', 'toalla higienica', 'panal', 'afeitadora', 'jabon de bano'],
+  ['fruta', 'banano', 'mango', 'manzana', 'naranja', 'limon', 'aguacate', 'papaya', 'pina', 'fresa', 'uva', 'guayaba', 'maracuya', 'mandarina'],
+  ['verdura', 'tomate', 'cebolla', 'papa', 'zanahoria', 'yuca', 'platano', 'lechuga', 'pepino', 'pimenton', 'ahuyama', 'cilantro', 'ajo'],
+  ['cerveza', 'aguardiente', 'ron', 'whisky', 'vino', 'licor', 'tequila', 'vodka'],
 ];
+
+/** Palabras de cantidad o empaque que van antes del producto: «litro de leche», «bolsa de arroz». */
+const UNIT_WORDS = new Set(['litro', 'litros', 'kilo', 'kilos', 'libra', 'libras', 'bolsa', 'bolsas', 'paquete', 'paquetes', 'caja', 'cajas', 'botella', 'botellas', 'lata', 'latas', 'unidad', 'unidades', 'docena', 'media', 'medio', 'gramos', 'ml', 'galon', 'bulto', 'paca', 'tarro', 'frasco', 'sobre', 'barra', 'rollo', 'par']);
 
 const BRANDS = [
   'nike', 'adidas', 'new balance', 'puma', 'reebok', 'lacoste', 'vans', 'converse', 'fila', 'under armour', 'jordan', 'asics',
@@ -65,8 +80,9 @@ function sameNoun(a: string, b: string): boolean {
   return x === y || x + 's' === y || y + 's' === x || x + 'es' === y || y + 'es' === x;
 }
 
-function groupOf(word: string): number {
-  return NOUN_GROUPS.findIndex((g) => g.some((m) => sameNoun(m, word)));
+/** Los grupos de sinónimos en los que está la palabra (puede estar en varios: «pan» es panadería y abarrotes). */
+function groupsOf(word: string): number[] {
+  return NOUN_GROUPS.flatMap((g, i) => (g.some((m) => sameNoun(m, word)) ? [i] : []));
 }
 
 const sectionWords = (section: string) =>
@@ -78,9 +94,14 @@ const sectionWords = (section: string) =>
 function sectionForNoun(noun: string, sections: string[]): string | null {
   const exact = sections.find((s) => sectionWords(s).some((w) => sameNoun(w, noun)));
   if (exact) return exact;
-  const g = groupOf(noun);
-  if (g < 0) return null;
-  return sections.find((s) => sectionWords(s).some((w) => groupOf(w) === g)) ?? null;
+  const gs = groupsOf(noun);
+  if (!gs.length) return null;
+  // El orden de los grupos manda: «pan» busca primero una sección de panes y, si no hay, la de abarrotes.
+  for (const g of gs) {
+    const hit = sections.find((s) => sectionWords(s).some((w) => groupsOf(w).includes(g)));
+    if (hit) return hit;
+  }
+  return null;
 }
 
 const brandAt = (words: string[], i: number): number => {
@@ -134,11 +155,16 @@ export function productName(raw: string, sections: string[]): ProductName {
   const clean = raw.trim().replace(/\s+/g, ' ').replace(/^(?:(?:un|una|unos|unas|el|la|los|las|de|del)\s+)+/i, '');
   const words = clean.split(' ');
   if (words.length === 0 || !clean) return { name: '', section: null };
-  // La palabra genérica puede venir con un «de» detrás: «zapatos de fútbol Nike».
-  const noun = words[0];
-  const section = sectionForNoun(noun, sections);
+  // «litro de leche», «bolsa de arroz»: la palabra que dice la sección viene después del empaque.
+  let at = 0;
+  while (at < words.length - 1 && (UNIT_WORDS.has(norm(words[at])) || /^\d/.test(words[at]) || SMALL.has(norm(words[at])))) at++;
+  const noun = words[at];
+  let section = sectionForNoun(noun, sections);
+  // Si la primera no dice nada, se prueba con las demás («crema Nivea para manos»).
+  for (let i = at + 1; !section && i < words.length; i++) if (!SMALL.has(norm(words[i]))) section = sectionForNoun(words[i], sections);
+  // Solo se quita la palabra genérica cuando va de primera y lo que queda es marca o modelo: «zapatos de fútbol Nike».
   const rest = words.slice(1).join(' ').replace(/^(?:de|del)\s+/i, '');
-  if (section && rest && hasBrandOrModel(rest)) return { name: tidyName(rest), section };
+  if (at === 0 && section && sectionForNoun(noun, sections) && rest && hasBrandOrModel(rest)) return { name: tidyName(rest), section };
   return { name: tidyName(clean), section };
 }
 
@@ -223,7 +249,9 @@ export function dictatedProducts(text: string, sections: string[]): DictatedProd
   });
   return pieces
     .map((p) => {
-      const { rest, price } = splitPrice(p.replace(/^\s*(?:otr[oa]s?|tambi[eé]n)\s+/i, ''));
+      // Cada parte puede repetir el verbo: «… también agregar litro de leche 6000».
+      const bare = p.replace(/^\s*(?:otr[oa]s?|tambi[eé]n|adem[aá]s|luego)\s+/i, '');
+      const { rest, price } = splitPrice(addedProductsText(bare) ?? bare);
       const named = productName(rest.replace(/[.:]+$/, ''), sections);
       return { name: named.name, price, section: named.section };
     })

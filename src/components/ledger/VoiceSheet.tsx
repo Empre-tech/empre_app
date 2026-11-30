@@ -9,7 +9,7 @@ import { ApiError } from '@/api/client';
 import { entitiesApi } from '@/api/endpoints';
 import { ledgerApi, type AdjustReason, type InventoryItem, type VoiceAction, type VoiceLine, type VoiceResult } from '@/api/ledger';
 import { answerFor, askWhichReading, destinationLabel, MODULE_COPY, numberQuestions, otherJob, serverModule, type AssistantModule, type NumberAnswer, type OtherJob } from '@/lib/assistantRoute';
-import { sectionsApi, useEntitySections } from '@/api/sections';
+import { OTHER_SECTION, sectionsApi, useEntitySections } from '@/api/sections';
 import { Button } from '@/components/Button';
 import { Chispa } from '@/components/ai/Chispa';
 import { TypeIn } from '@/components/chat/EmpreVoice';
@@ -1568,7 +1568,8 @@ function BulkProducts({ entityId, heard, rows: initial, onBack, onSaved }: { ent
   const [rows, setRows] = useState(() => initial.map((r) => ({ key: newClientId(), name: r.name, price: r.price ?? 0, section: r.section, sectionId: null as string | null })));
   const [picking, setPicking] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const sectionOf = (r: (typeof rows)[number]) => r.sectionId ?? list.find((s) => s.name === r.section)?.id ?? list[0]?.id ?? null;
+  // Sin pista, a «Otros» antes que a una sección equivocada.
+  const sectionOf = (r: (typeof rows)[number]) => r.sectionId ?? list.find((s) => s.name === r.section)?.id ?? list.find((s) => s.name === OTHER_SECTION)?.id ?? list[0]?.id ?? null;
   const patchRow = (key: string, p: Partial<(typeof rows)[number]>) => setRows((l) => l.map((r) => (r.key === key ? { ...r, ...p } : r)));
   const ready = rows.filter((r) => r.name.trim().length >= 2);
   const save = useMutation({
