@@ -42,8 +42,9 @@ function TabPillIcon({ name, focused }: { name: IconName; focused: boolean }) {
 const TAB_META: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Inicio', icon: 'home-outline' },
   offers: { label: 'Ofertas', icon: 'pricetag-outline' },
-  negocios: { label: 'Negocios', icon: 'storefront-outline' },
   chats: { label: 'Mensajes', icon: 'chatbubble-outline' },
+  // «Mi negocio» y no «Negocios»: no es el directorio de la app, son los tuyos (2026-11-29).
+  negocios: { label: 'Mi negocio', icon: 'storefront-outline' },
   profile: { label: 'Perfil', icon: 'person-outline' },
 };
 
@@ -93,7 +94,7 @@ export default function TabsLayout() {
                 route.name === 'chats'
                   ? messagesA11y(inbox.messages)
                   : route.name === 'negocios' && inbox.requests > 0
-                    ? `Negocios, ${inbox.requests} solicitudes por revisar`
+                    ? `Mi negocio, ${inbox.requests} solicitudes por revisar`
                     : meta.label;
 
               return (
@@ -118,8 +119,8 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
         <Tabs.Screen name="offers" options={{ title: 'Ofertas' }} />
-        <Tabs.Screen name="negocios" options={{ title: 'Negocios' }} />
         <Tabs.Screen name="chats" options={{ title: 'Mensajes' }} />
+        <Tabs.Screen name="negocios" options={{ title: 'Mi negocio' }} />
         <Tabs.Screen name="profile" options={{ title: 'Perfil' }} />
       </Tabs>
 
