@@ -75,7 +75,7 @@ export default function ClientScreen() {
     return (
       <View style={styles.screen}>
         <SubScreenHeader title="Cliente" />
-        <Text style={[styles.meta, { padding: spacing.lg }]}>Este cliente aún no está guardado o ya no existe. Si lo acabas de crear sin señal, se guarda cuando vuelva.</Text>
+        <Text style={[styles.meta, { padding: spacing.lg }]}>No encontramos este cliente. Si lo creaste sin señal, aparece cuando vuelva la conexión.</Text>
       </View>
     );
   }

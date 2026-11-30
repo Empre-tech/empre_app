@@ -44,7 +44,7 @@ export function fromSales(sales: Sale[]): ActivityItem[] {
       const who = s.party?.name;
       const kind: ActivityKind = isCredit(s) ? 'fiado' : s.source === 'offer_claim' ? 'oferta' : s.source === 'appointment' ? 'cita' : 'venta';
       const from =
-        kind === 'fiado' ? `Fiado${who ? ` · ${who}` : ''}` : kind === 'oferta' ? 'Empre Offers · canje' : kind === 'cita' ? 'Cita por Empre' : `Venta · ${METHOD_LABEL[s.method] ?? 'pago'}`;
+        kind === 'fiado' ? `Fiado${who ? ` · ${who}` : ''}` : kind === 'oferta' ? 'Oferta canjeada' : kind === 'cita' ? 'Cita por Empre' : `Venta · ${METHOD_LABEL[s.method] ?? 'pago'}`;
       const tag = kind === 'fiado' ? 'Por cobrar' : kind === 'oferta' ? 'Oferta' : kind === 'cita' ? 'Cobrada' : 'Venta';
       return { id: `s-${s.id}`, kind, at: s.occurred_at, from, title: saleWhat(s), value: formatPesos(s.total), tag, ref: { type: 'sale', sale: s } };
     });

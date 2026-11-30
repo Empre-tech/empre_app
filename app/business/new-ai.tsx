@@ -21,7 +21,7 @@ import type { BusinessDraft } from '@/components/BusinessForm';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 const GREETING =
-  '¡Hola! Cuéntame de tu negocio con tus palabras — qué vendes, a quién, y lo que se te ocurra — y entre los dos armamos el perfil. ¿Empezamos?';
+  '¡Hola! Cuéntame de tu negocio con tus palabras: qué vendes, a quién y lo que se te ocurra. Con eso armamos tu perfil.';
 
 const STARTER_SUGGESTIONS = ['Tengo una tienda de ropa', 'Vendo comida casera', 'Ofrezco un servicio a domicilio'];
 
@@ -99,7 +99,7 @@ export default function AIBusinessAssistantScreen() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) {
         // Tope del asistente (20 mensajes al día): el formulario sigue con lo que ya lleva el borrador.
-        setError('Llegaste al límite de mensajes del asistente por hoy. Toca «Revisar lo que llevamos hasta ahora» para terminar en el formulario con lo que ya llevas, o vuelve mañana.');
+        setError('Llegaste al límite de mensajes de hoy. Toca «Revisar lo que llevamos» para terminar en el formulario, o vuelve mañana.');
       } else {
         setError(e instanceof Error ? e.message : 'No pudimos hablar con el asistente. Intenta de nuevo.');
       }
@@ -220,7 +220,7 @@ export default function AIBusinessAssistantScreen() {
         >
           <Ionicons name={ready ? 'checkmark-circle' : 'document-text-outline'} size={18} color={colors.ink} />
           <Text style={styles.reviewButtonText}>
-            {ready ? '¡Listo! Revisar y crear negocio' : 'Revisar lo que llevamos hasta ahora'}
+            {ready ? '¡Listo! Revisar y crear negocio' : 'Revisar lo que llevamos'}
           </Text>
         </Pressable>
       ) : null}

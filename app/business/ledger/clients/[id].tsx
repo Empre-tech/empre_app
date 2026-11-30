@@ -121,7 +121,7 @@ export default function ClientsScreen() {
           ) : q ? (
             <Text style={styles.meta}>{`Nadie con «${q.trim()}».`}</Text>
           ) : (
-            <EmptyState icon="people-outline" title="Aún no tienes clientes guardados" body="Se guardan cuando eliges o escribes el cliente al anotar una venta o un fiado. También puedes agregarlos aquí." />
+            <EmptyState icon="people-outline" title="Aún no tienes clientes guardados" body="Se guardan solos cuando anotas una venta o un fiado con su nombre. También puedes agregarlos aquí." />
           )
         }
         renderItem={({ item: p }) => (

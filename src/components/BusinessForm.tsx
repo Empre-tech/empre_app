@@ -473,7 +473,7 @@ export function BusinessForm({ initial, draft }: Props) {
   const profileField = initial ? (
     <View style={styles.field}>
       <Text style={styles.label}>¿Qué vendes principalmente?</Text>
-      <Text style={styles.profileHint}>Cambia los textos y lo que te sugerimos al agregar productos o servicios. Puedes vender de todo: esto solo elige lo más común.</Text>
+      <Text style={styles.profileHint}>Ajusta los textos y las sugerencias al agregar lo que vendes. Igual puedes vender de todo.</Text>
       {PROFILE_OPTIONS.map((opt) => {
         const active = bizProfile === opt.value;
         return (

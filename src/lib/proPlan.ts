@@ -49,14 +49,14 @@ export function proGroups({ agenda }: { agenda: boolean }): ProGroup[] {
   return [
     {
       key: 'finance',
-      title: 'Empre Finance',
+      title: 'Finanzas',
       short: 'Plata, Cuentas, Rentabilidad y el análisis con Empre AI',
       base: 'En Base: Hoy, con lo que vendiste, gastaste y lo que te deben.',
       items: [
         { title: 'Plata', sub: 'Lo que entra y sale: de dónde entró, en qué salió, cuándo vendes más y quién te trajo las ventas.' },
         { title: 'Cuentas', sub: 'Quién te debe y a quién le debes, cuánto llevan y un mensaje listo para cobrar por WhatsApp.' },
         { title: 'Rentabilidad', sub: 'Qué te deja plata de verdad: lo que cobras contra lo que te cuesta, y lo que tienes en mercancía.' },
-        { title: 'Análisis con Empre AI', sub: 'Lo que dice tu plata, tu semana día por día, qué cobrar primero, qué precios revisar, qué comprar pronto, lo que perdiste y la plata quieta.' },
+        { title: 'Análisis con Empre AI', sub: 'Cómo va tu plata, tu semana día por día, qué cobrar primero, qué precios revisar y qué comprar pronto.' },
       ],
     },
     {
@@ -65,8 +65,8 @@ export function proGroups({ agenda }: { agenda: boolean }): ProGroup[] {
       short: 'Habla con Empre AI y Redactar con Empre AI',
       base: null,
       items: [
-        { title: 'Habla con Empre AI', sub: 'Dices lo que pasó y entiende si es venta, gasto o inventario; te muestra todo antes de guardar. Con un tope al mes: siempre ves cuánto te queda.' },
-        { title: 'Redactar con Empre AI', sub: 'Títulos de ofertas, publicaciones y la descripción de tu negocio, en 3 opciones; tú eliges. Usa el mismo tope. La descripción al crear tu negocio va gratis.' },
+        { title: 'Habla con Empre AI', sub: 'Dices lo que pasó y entiende si es venta, gasto o inventario; te muestra todo antes de guardar. Tiene un límite al mes y siempre ves cuánto te queda.' },
+        { title: 'Redactar con Empre AI', sub: 'Títulos de ofertas, publicaciones y la descripción de tu negocio, en 3 opciones; tú eliges. Usa el mismo límite. La descripción al crear tu negocio va gratis.' },
       ],
     },
     {

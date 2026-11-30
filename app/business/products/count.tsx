@@ -259,7 +259,7 @@ export default function CountScreen() {
           }}
           ListFooterComponent={
             <View style={{ gap: spacing.sm, paddingTop: spacing.md }}>
-              <Text style={styles.meta}>Si entró una venta mientras contabas, no se pierde: se guarda la diferencia frente a lo que había al empezar. Lo dañado, vencido o perdido cuenta como pérdida.</Text>
+              <Text style={styles.meta}>Si vendes mientras cuentas, no se pierde nada. Lo dañado, vencido o perdido se anota como pérdida.</Text>
               {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
             </View>
           }

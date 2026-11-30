@@ -19,7 +19,7 @@ export function UnderstandWeek({ a, onOffer }: { a: Analytics; onOffer: () => vo
   const e = explainDay(a, at);
   const top = Math.max(1, ...a.series.map((p) => p.sales), ...(a.normal ?? []));
   return (
-    <EmpreAICard title="Entender tu semana" note="Empre AI solo usa lo que queda en Empre: ventas, Agenda y Empre Offers. No sabe del clima ni de la competencia, así que no los adivina.">
+    <EmpreAICard title="Entender tu semana" note="Empre AI solo usa lo que queda en Empre: ventas, agenda y ofertas. No sabe del clima ni de la competencia, así que no los adivina.">
       <Text style={styles.hint}>Ventas por día · toca uno</Text>
       <View style={styles.bars}>
         {a.series.map((p, i) => {

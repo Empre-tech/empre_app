@@ -165,7 +165,7 @@ export default function CashScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SubScreenHeader title={step === 4 ? 'Día cerrado' : 'Cerrar la caja'} subtitle="Empre Finance · Hoy" />
+      <SubScreenHeader title={step === 4 ? 'Día cerrado' : 'Cerrar la caja'} subtitle="Finanzas · Hoy" />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {step < 4 ? (
           <View style={{ gap: spacing.xs }} accessibilityLabel={`Paso ${step} de 3: ${STEPS[step - 1]}`} accessible>
@@ -227,7 +227,7 @@ export default function CashScreen() {
               <Ionicons name="swap-horizontal" size={18} color={colors.ink} />
               <Text style={styles.moveLinkText}>Saqué o metí plata</Text>
             </Pressable>
-            <Text style={styles.note}>Sacar o meter plata cambia lo que debería haber, no lo que te quedó. Para quitar uno, tócalo en el efectivo.</Text>
+            <Text style={styles.note}>Sacar o meter plata cambia lo que debe haber en la caja, no tu ganancia. Para quitar un movimiento, tócalo.</Text>
             {unsent > 0 ? <Text style={styles.warn}>Tienes {plural(unsent, 'registro', 'registros')} sin enviar. Cuando salgan, esta cuenta puede cambiar.</Text> : null}
             {!data.close ? (
               <View style={styles.firstTime}>

@@ -86,7 +86,7 @@ export default function BusinessesScreen() {
   const owner =
     peek?.kind === 'kept'
       ? {
-          label: 'Ver el detalle en Empre Finance',
+          label: 'Ver el detalle en Finanzas',
           money: true,
           onPress: () => {
             setPeek(null);

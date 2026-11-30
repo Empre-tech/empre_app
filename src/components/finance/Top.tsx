@@ -45,7 +45,7 @@ export function FinanceTop({ entityId, space, title }: { entityId: string; space
       {/* Dictar y preguntar va en el botón Empre (abajo a la derecha), como en el resto de la app (2026-11-22). */}
       <SystemHead lead="Finanzas de" name={entity.data?.name} />
       <SystemTitle>{title}</SystemTitle>
-      <View accessibilityRole="tablist" accessibilityLabel="Espacios de Empre Finance" style={styles.spaces}>
+      <View accessibilityRole="tablist" accessibilityLabel="Espacios de Finanzas" style={styles.spaces}>
         {SPACES.map((s) => {
           const on = s.key === space;
           return (

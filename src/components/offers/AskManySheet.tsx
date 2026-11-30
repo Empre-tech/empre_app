@@ -296,7 +296,7 @@ function Panel({ product, items, onClose }: Omit<Props, 'visible'>) {
             <View style={styles.hero}>
               <Chispa size={92} mood="reposo" />
               <Text style={styles.heroTitle}>{`Pregúntales a los ${n}\nde una vez`}</Text>
-              <Text style={styles.heroBody}>Te respondo al instante con lo que cada negocio publicó; los precios los confirma cada uno. Lo que no sé, se lo pregunto a ellos por chat.</Text>
+              <Text style={styles.heroBody}>Te respondo con lo que publicó cada negocio y, si no lo sé, les pregunto por chat. Cada negocio confirma sus precios.</Text>
             </View>
             <View style={styles.grid}>
               {suggestions.map((s, i) => (

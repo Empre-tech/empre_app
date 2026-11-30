@@ -15,7 +15,7 @@ export const PRODUCT_META: Record<EmpreProduct, { name: string; tagline: string 
   master: { name: 'Empre', tagline: 'Todo tu barrio en un solo lugar' },
   finder: { name: 'Empre Finder', tagline: 'Descubre tiendas y servicios a pasos de ti' },
   offers: { name: 'Empre Vitrina', tagline: 'Catálogo y ofertas reales en tu barrio' },
-  finance: { name: 'Empre Finance', tagline: 'Caja rápida, ventas y gastos al día' },
+  finance: { name: 'Finanzas', tagline: 'Caja rápida, ventas y gastos al día' },
   ai: { name: 'Empre AI', tagline: 'Dictado inteligente y lectura de negocio' },
   agent: { name: 'Empre Agent', tagline: 'Asistente conversacional del negocio' },
   agenda: { name: 'Empre Agenda', tagline: 'Citas y turnos organizados al instante' },

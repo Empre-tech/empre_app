@@ -113,7 +113,7 @@ export function totalPreview(list: { id: string; name: string; kept: Kept | null
         : { key: x.id, title: x.name, sub: 'Sin movimientos hoy', value: 'No suma', quiet: true },
     ),
     warning: noOut.length ? `${noOut.length === 1 ? noOut[0] : noOut.slice(0, -1).join(', ') + ' y ' + noOut[noOut.length - 1]} no ${noOut.length === 1 ? 'anotó' : 'anotaron'} gastos hoy: ahí «te quedó» es todo lo que entró.` : undefined,
-    note: 'Cada negocio lleva a su propio detalle en Empre Finance.',
+    note: 'Toca un negocio para ver su detalle en Finanzas.',
   };
 }
 

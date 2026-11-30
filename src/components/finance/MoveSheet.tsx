@@ -19,7 +19,7 @@ const whenText = (iso: string) => {
   if (Number.isNaN(d.getTime())) return '';
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`;
 };
-const ORIGIN: Record<string, string> = { offer_claim: 'Canje de Empre Offers', appointment: 'Cita de la Agenda', voice: 'Dictada con Empre AI' };
+const ORIGIN: Record<string, string> = { offer_claim: 'Oferta canjeada', appointment: 'Cita de la Agenda', voice: 'Dictada con Empre AI' };
 
 export type MoveDetail = { kind: 'sale'; sale: Sale; voided: boolean } | { kind: 'expense'; expense: Expense; voided: boolean };
 

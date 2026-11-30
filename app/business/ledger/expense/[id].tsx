@@ -192,7 +192,7 @@ export default function NewExpenseScreen() {
             </View>
             <View style={{ alignSelf: 'stretch' }}>
               <LedgerReceipt
-                title={saved.voided ? 'Gasto anulado' : 'Registrado en Empre Finance'}
+                title={saved.voided ? 'Gasto anulado' : 'Guardado en Finanzas'}
                 subtitle={saved.voided ? 'Se revirtió también el inventario' : `${formatPesos(saved.amount)} · ${saved.text}`}
                 voided={saved.voided}
                 onVoid={() => {

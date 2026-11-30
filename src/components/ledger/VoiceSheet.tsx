@@ -60,7 +60,7 @@ function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 503) return 'Empre AI no está disponible en este momento. Intenta de nuevo en unos segundos.';
     // Planes (tablero «Base y Empre Pro»): el servidor cierra Empre AI a los negocios en Base.
-    if (e.status === 402) return 'Hablar con Empre AI es de Empre Pro. Pásate desde Mi negocio > Suscripción.';
+    if (e.status === 402) return 'Hablar con Empre AI es de Empre Pro. Actívalo en Mi negocio > Tu plan.';
     if (e.status === 429) return 'Llegaste al límite de consultas de voz de este mes.';
     if (e.status === 0) return 'Necesitas conexión a internet para confirmar con Empre AI.';
     return e.message;
@@ -599,9 +599,9 @@ export function VoiceSheet({
   const goLabel = mode === 'search' ? 'Buscar' : liveIntent?.kind === 'ask' ? 'Preguntar' : mode === 'inventory' ? 'Actualizar' : 'Seguir y revisar';
   const hintLine =
     mode !== 'search' && text.trim() && !listening && !busy && otherJob(text)
-      ? 'Eso es de otro lugar: te digo a dónde ir. No gasta tu tope.'
+      ? 'Eso es de otro lugar: te digo a dónde ir. No cuenta para tu límite del mes.'
       : mode !== 'search' && text.trim() && !listening && !busy && numberQuestions(text).length > 0
-        ? 'Vas a preguntar por tus números: sale de lo que anotaste y no gasta tu tope.'
+        ? 'Vas a preguntar por tus números: sale de lo que anotaste y no cuenta para tu límite del mes.'
         : mode !== 'search' && text.trim() && rows.length === 0 && !listening && !busy
       ? liveIntent?.kind === 'new'
         ? dictatedProducts(addedProductsText(text) ?? liveIntent.name, []).length > 1
@@ -646,7 +646,7 @@ export function VoiceSheet({
             <View style={styles.doneBox}>
               <Chispa size={104} mood="contento" />
               <Text style={styles.stageTitle} accessibilityLiveRegion="polite">
-                {savedList.some((a) => a.type === 'stock') ? 'Inventario actualizado' : 'Registrado en Empre Finance'}
+                {savedList.some((a) => a.type === 'stock') ? 'Inventario actualizado' : 'Guardado en Finanzas'}
               </Text>
               <View style={[styles.list, { alignSelf: 'stretch' }]}>
                 {savedList.map((a, i) => (
@@ -756,7 +756,7 @@ export function VoiceSheet({
                     <Ionicons name={other.job === 'search' ? 'search' : 'create-outline'} size={16} color={colors.ink} />
                     <Text style={styles.aiCtaText}>{other.job === 'search' ? `Buscar «${other.query}»` : 'Crear una oferta'}</Text>
                   </Pressable>
-                  <Text style={styles.aiSource}>No gasta tu tope del mes</Text>
+                  <Text style={styles.aiSource}>No cuenta para tu límite del mes</Text>
                 </View>
               </View>
               <View style={{ flex: 1 }} />
@@ -770,7 +770,7 @@ export function VoiceSheet({
                 <AiHead status="tu respuesta" />
                 <View style={styles.aiBody}>
                   <TypeIn play style={styles.aiLead} boldStyle={styles.aiLeadBold} parts={[{ t: aiReply }]} />
-                  <Text style={styles.aiSource}>{module === 'inventory' ? 'Sale de tu inventario en Empre' : 'Sale de lo que anotaste en Empre Finance'}</Text>
+                  <Text style={styles.aiSource}>{module === 'inventory' ? 'Sale de tu inventario en Empre' : 'Sale de lo que anotaste en Finanzas'}</Text>
                 </View>
               </ScrollView>
               <View style={{ gap: spacing.sm }}>
@@ -804,7 +804,7 @@ export function VoiceSheet({
                       </Pressable>
                     </View>
                   ))}
-                  <Text style={styles.aiSource}>Sale de lo que anotaste en Empre Finance · no gasta tu tope</Text>
+                  <Text style={styles.aiSource}>Sale de lo que anotaste en Finanzas · no cuenta para tu límite del mes</Text>
                 </View>
               </ScrollView>
               <View style={{ gap: spacing.sm }}>

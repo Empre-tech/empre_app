@@ -54,7 +54,7 @@ export default function ArranqueScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}>
-        <SystemHead lead="Empre Finance" name="Para empezar" />
+        <SystemHead lead="Finanzas" name="Para empezar" />
         {!done ? (
           <>
             <View style={{ gap: 8 }}>

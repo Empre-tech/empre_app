@@ -46,7 +46,7 @@ export default function PracticeScreen() {
           <Text style={styles.title} accessibilityRole="header">
             ¡Lo hiciste bien!
           </Text>
-          <Text style={styles.body}>Con un cliente de verdad, aquí verías su nombre, la oferta y que se anotó en Plata. Esta vez no se anotó nada.</Text>
+          <Text style={styles.body}>Con un cliente de verdad, aquí verías su nombre, la oferta y que la venta quedó anotada. Esta vez no se anotó nada.</Text>
           <View style={styles.actions}>
             <Button title="Siguiente paso" onPress={() => router.back()} />
             <Button

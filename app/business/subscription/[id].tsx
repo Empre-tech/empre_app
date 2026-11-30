@@ -253,7 +253,7 @@ export default function BusinessSubscriptionScreen() {
           )}
 
           <Text style={styles.disclaimer}>
-            {`La suscripción se cobra en ${STORE_NAME} y se renueva sola cada mes hasta que la canceles. Puedes cancelar cuando quieras: sigues con Pro hasta el final del mes pagado y después vuelves a Base sin perder nada. `}
+            {`La suscripción se cobra en ${STORE_NAME} y se renueva sola cada mes hasta que la canceles. Si cancelas, sigues con Pro hasta el final del mes pagado y luego vuelves a Base sin perder nada. `}
             <Text style={styles.linkInline} onPress={() => openLegal('terms')}>
               Términos
             </Text>

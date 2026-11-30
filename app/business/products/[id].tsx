@@ -383,7 +383,7 @@ export default function InventoryScreen() {
         <View style={styles.news} accessibilityLiveRegion="polite">
           <EmpreSymbol product="finance" size={32} />
           <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/business/ledger/[id]', params: { id: entityId } })} style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <Text style={styles.newsTitle}>Empre Finance actualizó tu inventario</Text>
+            <Text style={styles.newsTitle}>Finanzas actualizó tu inventario</Text>
             <Text style={styles.newsText}>{news.text}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el aviso" onPress={dismissNews} style={styles.newsClose}>
@@ -457,7 +457,7 @@ export default function InventoryScreen() {
     <EmptyState
       icon="cube-outline"
       title="Aún no tienes insumos"
-      body="Lo que gastas para atender o preparar: ingredientes, vasos, bolsas. Agrégalos con «Nuevo insumo» y te avisamos cuando se acaben. Si no usas, puede quedar vacío."
+      body="Lo que usas para atender o preparar y no vendes: ingredientes, vasos, bolsas. Te avisamos cuando se esté acabando."
     />
   ) : (
     <EmptyState icon="cube-outline" title={`Aún no tienes ${meta.many}`} body={`Agrega el primero con «Nuevo ${meta.one}»: queda en tu perfil y, si lo cuentas, en tu inventario.`} />

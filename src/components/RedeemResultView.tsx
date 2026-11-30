@@ -162,7 +162,7 @@ export function RedeemResultView({ result, offline, onNext, onRetry, onFinance, 
           {result && ok && !practice ? <SaleReceipt key={result.claim_id} result={result} onFinance={onFinance} /> : null}
           {result && ok && practice ? (
             <View style={styles.sale}>
-              <Text style={styles.saleTitle}>Aquí Empre Finance registra la venta</Text>
+              <Text style={styles.saleTitle}>Aquí queda anotada la venta</Text>
               <Text style={styles.saleSub}>En práctica no se registra nada ni se toca el inventario.</Text>
             </View>
           ) : null}
@@ -255,7 +255,7 @@ function SaleReceipt({ result, onFinance }: { result: RedeemResult; onFinance?: 
     return (
       <View style={styles.sale}>
         <Text style={styles.saleLabel}>¿CUÁNTO COBRASTE?</Text>
-        <Text style={styles.saleSub}>Esta oferta no dice el precio en pesos. Escríbelo y queda en tus ventas como venta de Empre Offers.</Text>
+        <Text style={styles.saleSub}>Esta oferta no dice el precio en pesos. Escríbelo y queda en tus ventas como venta por oferta.</Text>
         <TextInput
           accessibilityLabel="Cuánto cobraste, en pesos"
           value={total > 0 ? formatPesos(total) : ''}
@@ -323,10 +323,10 @@ function SaleReceipt({ result, onFinance }: { result: RedeemResult; onFinance?: 
         <EmpreSymbol product="finance" size={24} />
         <View style={styles.saleSyncText}>
           <Text style={styles.saleTitle} accessibilityLiveRegion="polite">
-            Empre Finance registró la venta
+            Venta anotada
           </Text>
           <Text style={styles.saleSub}>
-            {formatPesos(saleTotal)} · {METHOD_LABEL[method]}. {made ? 'Quedó como venta de Empre Offers.' : 'No tienes que anotarlo.'}
+            {formatPesos(saleTotal)} · {METHOD_LABEL[method]}. {made ? 'Quedó como venta por oferta.' : 'No tienes que anotarlo.'}
           </Text>
         </View>
       </View>

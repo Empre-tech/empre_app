@@ -260,7 +260,7 @@ function MovementSheet({ item, onClose, onFinance }: { item: ActivityItem | null
       ? [
           { k: 'Cómo pagó', v: `${METHOD_LABEL[r.sale.method] ?? r.sale.method}${r.sale.method2 && r.sale.amount2 ? ` + ${METHOD_LABEL[r.sale.method2]} ${formatPesos(r.sale.amount2)}` : ''}` },
           ...r.sale.lines.map((l) => ({ k: `${l.name} ×${l.qty}`, v: formatPesos(l.unit_price * l.qty) })),
-          { k: 'De dónde vino', v: r.sale.source === 'offer_claim' ? 'Un canje de Empre Offers' : r.sale.source === 'appointment' ? 'Una cita por Empre' : r.sale.source === 'voice' ? 'La dictaste' : 'La anotaste' },
+          { k: 'De dónde vino', v: r.sale.source === 'offer_claim' ? 'Una oferta canjeada' : r.sale.source === 'appointment' ? 'Una cita por Empre' : r.sale.source === 'voice' ? 'La dictaste' : 'La anotaste' },
         ]
       : r.type === 'expense'
         ? [
@@ -299,7 +299,7 @@ function MovementSheet({ item, onClose, onFinance }: { item: ActivityItem | null
           </View>
           {money ? (
             <Pressable accessibilityRole="button" onPress={onFinance} style={({ pressed }) => [styles.owner, pressed && { opacity: 0.85 }]}>
-              <Text style={styles.ownerText}>Ver el detalle en Empre Finance</Text>
+              <Text style={styles.ownerText}>Ver el detalle en Finanzas</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.finance} />
             </Pressable>
           ) : null}

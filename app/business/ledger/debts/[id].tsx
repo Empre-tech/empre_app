@@ -228,7 +228,7 @@ export default function CuentasScreen() {
             setFlash(`Anotado · ${paying.name.split(/\s+/)[0]} · ${formatPesos(amount)}. Era de antes de Empre: no suma en Entró`);
           } else {
             queuePayment(entityId, { client_id: newClientId(), party_id: paying.id, amount, method });
-            setFlash(`Registrado en Empre Finance · ${paying.name.split(/\s+/)[0]} · ${formatPesos(amount)} · ${METHOD_LABEL[method]}`);
+            setFlash(`Guardado en Finanzas · ${paying.name.split(/\s+/)[0]} · ${formatPesos(amount)} · ${METHOD_LABEL[method]}`);
           }
           setPaying(null);
           // El saldo se actualiza cuando el abono llega al servidor (la cola invalida esta consulta).

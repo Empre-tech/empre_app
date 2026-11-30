@@ -19,7 +19,7 @@ test('cada venta dice de dónde vino', () => {
   ]);
   assert.deepEqual(items.map((i) => [i.kind, i.from, i.tag]), [
     ['cita', 'Cita por Empre', 'Cobrada'],
-    ['oferta', 'Empre Offers · canje', 'Oferta'],
+    ['oferta', 'Oferta canjeada', 'Oferta'],
     ['fiado', 'Fiado · Jorge', 'Por cobrar'],
   ], 'lo anulado no entra');
   assert.equal(items[0].title, 'Corte degradado');

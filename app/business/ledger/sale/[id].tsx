@@ -257,7 +257,7 @@ export default function NewSaleScreen() {
     const dup = (recent.data ?? []).find((s) => s.source === 'offer_claim' && s.status === 'active' && s.total === total && Date.now() - Date.parse(s.occurred_at) < 15 * 60_000);
     if (dup) {
       const mins = Math.max(1, Math.round((Date.now() - Date.parse(dup.occurred_at)) / 60_000));
-      Alert.alert('¿Es el mismo canje?', `Hace ${mins} min se registró ${formatPesos(total)} por un canje de Empre Offers. Si es esa venta, no la anotes otra vez.`, [
+      Alert.alert('¿Es el mismo canje?', `Hace ${mins} min se registró ${formatPesos(total)} por una oferta canjeada. Si es esa venta, no la anotes otra vez.`, [
         { text: 'Es el mismo, no anotar', style: 'cancel' },
         { text: 'Es otra venta, anotarla', onPress: commit },
       ]);
@@ -331,7 +331,7 @@ export default function NewSaleScreen() {
             </View>
             <View style={styles.doneReceipt}>
               <LedgerReceipt
-                title={saved.voided ? 'Venta anulada' : 'Registrado en Empre Finance'}
+                title={saved.voided ? 'Venta anulada' : 'Guardado en Finanzas'}
                 subtitle={saved.voided ? 'Se revirtió también el inventario' : `${formatPesos(saved.total)} · ${saved.text}`}
                 voided={saved.voided}
                 onVoid={() => {

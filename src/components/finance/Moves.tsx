@@ -22,7 +22,7 @@ export interface Movement {
   expense?: Expense;
 }
 
-const originText = (source: Sale['source']) => (source === 'offer_claim' ? 'Empre Offers · ' : source === 'appointment' ? 'Agenda · ' : '');
+const originText = (source: Sale['source']) => (source === 'offer_claim' ? 'Oferta · ' : source === 'appointment' ? 'Agenda · ' : '');
 
 export function saleMovement(s: Sale): Movement {
   const what = s.lines?.length ? s.lines.map((l) => (l.qty === 1 ? l.name : `${l.qty} × ${l.name}`)).join(', ') : s.note || 'Venta';

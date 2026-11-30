@@ -79,7 +79,7 @@ export function AIWritingAssist({ kind, currentText, businessName, categoryName,
         return;
       }
       if (e instanceof ApiError && e.status === 429) {
-        setError('Llegaste al tope de Empre AI de este mes. Puedes seguir escribiendo a mano.');
+        setError('Llegaste al límite de Empre AI de este mes. Puedes seguir escribiendo a mano.');
         return;
       }
       if (kind === 'offer_title') {
@@ -169,8 +169,8 @@ export function AIWritingAssist({ kind, currentText, businessName, categoryName,
             <Text style={styles.costLine}>
               {entityId
                 ? left !== null
-                  ? `Cada pedido usa 1 de tu tope del mes · quedan ${left}`
-                  : 'Cada pedido usa 1 de tu tope del mes'
+                  ? `Cada uso cuenta para tu límite del mes · te quedan ${left}`
+                  : 'Cada uso cuenta para tu límite del mes'
                 : 'La descripción de tu negocio nuevo va por cuenta de Empre.'}
             </Text>
 

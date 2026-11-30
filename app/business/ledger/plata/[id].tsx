@@ -193,7 +193,7 @@ function Full({ a, entityId, range, entered, out, onRange }: { a: Analytics; ent
         <SystemSection title="Quién te trajo las ventas">
           <SystemGroup>
             <ShareRow first label="Registradas por ti" value={formatPesos(source.manual)} share={(source.manual / sourceTotal) * 100} />
-            <ShareRow label="Empre Offers" value={formatPesos(source.offers)} share={(source.offers / sourceTotal) * 100} color={colors.accent} />
+            <ShareRow label="Ofertas" value={formatPesos(source.offers)} share={(source.offers / sourceTotal) * 100} color={colors.accent} />
             <ShareRow label="Agenda" value={formatPesos(source.agenda)} share={(source.agenda / sourceTotal) * 100} />
           </SystemGroup>
         </SystemSection>
