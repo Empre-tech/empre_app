@@ -1,7 +1,7 @@
 import { Ionicons } from '@/components/Icon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ordersApi, type Order } from '@/api/orders';
@@ -19,7 +19,7 @@ const dateOf = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day:
  * junta varios, le compra a su proveedor. Arriba los abiertos; abajo, el historial.
  */
 export default function OrdersScreen() {
-  const { id, all: allParam } = useLocalSearchParams<{ id: string; all?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const entityId = id ?? '';
   const router = useRouter();
   const qc = useQueryClient();
@@ -36,28 +36,6 @@ export default function OrdersScreen() {
     },
   });
   const list = active.data ?? [];
-  // Sin pensar en «pedidos» (2026-11-29): con un solo pedido activo y abierto se entra directo; sin ninguno, se abre
-  // uno. Con varios (un pedido por proveedor) se muestra la lista para elegir.
-  const routed = useRef(false);
-  useEffect(() => {
-    if (allParam || routed.current || !active.data) return;
-    const current = active.data.length === 1 && active.data[0].status === 'open' ? active.data[0] : undefined;
-    if (current) {
-      routed.current = true;
-      router.replace({ pathname: '/business/orders/order', params: { entityId, orderId: current.id } });
-    } else if (active.data.length === 0) {
-      routed.current = true;
-      void ordersApi
-        .create(entityId, { id: newClientId() })
-        .then((o) => {
-          void qc.invalidateQueries({ queryKey: ['orders', entityId] });
-          router.replace({ pathname: '/business/orders/order', params: { entityId, orderId: o.id } });
-        })
-        .catch(() => {
-          routed.current = false;
-        });
-    }
-  }, [active.data, allParam, entityId, qc, router]);
 
   return (
     <View style={styles.screen}>
@@ -79,7 +57,16 @@ export default function OrdersScreen() {
 
         {create.isError ? <Text style={styles.error}>{create.error instanceof Error ? create.error.message : 'No se pudo crear el pedido.'}</Text> : null}
         {/* Un pedido por proveedor: puede haber varios abiertos a la vez. */}
-        <Button title={list.some((o) => o.status === 'open') ? 'Nuevo pedido para otro proveedor' : 'Nuevo pedido'} variant={list.length ? 'secondary' : 'primary'} onPress={() => create.mutate()} loading={create.isPending} />
+        <Button title="Nuevo pedido" onPress={() => create.mutate()} loading={create.isPending} />
+        {list.some((o) => o.status === 'open') ? <Text style={[styles.muted, { textAlign: 'center' }]}>Puedes tener un pedido abierto por cada proveedor.</Text> : null}
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/business/suppliers/[id]', params: { id: entityId } })} style={styles.suppliersRow}>
+          <Ionicons name="storefront-outline" size={20} color={colors.ink} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.link}>Proveedores</Text>
+            <Text style={styles.muted}>A quién le compras y su WhatsApp</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
 
         <Pressable accessibilityRole="button" onPress={() => setShowHistory((v) => !v)} style={styles.historyToggle} hitSlop={8}>
           <Text style={styles.link}>{showHistory ? 'Ocultar el historial' : 'Ver el historial'}</Text>
@@ -133,6 +120,7 @@ const styles = StyleSheet.create({
   muted: { ...typeScale.body, color: colors.muted },
   error: { ...typeScale.body, color: colors.danger },
   link: { ...typeScale.body, fontFamily: fonts.ui.semibold, color: colors.ink },
+  suppliersRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   historyToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', minHeight: 44 },
   card: { gap: 4, padding: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -153,7 +153,7 @@ export default function OrderScreen() {
           );
         })}
 
-        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/business/orders/[id]', params: { id: entityId, all: '1' } })} style={styles.allLink} hitSlop={8}>
+        <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/business/orders/[id]', params: { id: entityId } })} style={styles.allLink} hitSlop={8}>
           <Text style={styles.link}>Ver todos los pedidos</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.ink} />
         </Pressable>

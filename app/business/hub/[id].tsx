@@ -210,6 +210,8 @@ export default function BusinessHubScreen() {
   const later: HubRow[] = [
     // Todo lo que pasó en una línea de tiempo, con la meta del mes arriba (tablero «Actividad y meta»).
     ...(FEATURES.ledger ? [{ key: 'clients', icon: 'people-outline' as IconName, title: 'Clientes', sub: 'Su historial, su ticket y mensajes por WhatsApp', onPress: go({ pathname: '/business/ledger/clients/[id]', params: { id: entityId } }) }] : []),
+    // Proveedores (2026-11-29): a quién le compras, con su celular para pedirle por WhatsApp.
+    ...(FEATURES.ledger && b.business_profile !== 'service' ? [{ key: 'suppliers', icon: 'storefront-outline' as IconName, title: 'Proveedores', sub: 'A quién le compras y su WhatsApp', onPress: go({ pathname: '/business/suppliers/[id]', params: { id: entityId } }) }] : []),
     { key: 'activity', icon: 'pulse-outline', title: 'Actividad y meta', sub: 'Lo que pasó y tu meta del mes', onPress: go({ pathname: '/business/activity/[id]', params: { id: entityId } }) },
     { key: 'profile', icon: 'person-outline', title: 'Perfil público', sub: b.is_verified ? 'Nombre, horario y contacto' : 'Sin verificar · nombre, horario y contacto', onPress: edit },
     { key: 'photos', icon: 'images-outline', title: 'Fotos y videos', sub: (b.photos?.length ?? 0) === 1 ? '1 publicada' : `${b.photos?.length ?? 0} publicadas`, onPress: photos },
@@ -310,14 +312,14 @@ export default function BusinessHubScreen() {
         ) : null}
 
         <View style={styles.spaces} accessibilityRole="menu" accessibilityLabel="Tus espacios">
-          {spaces.map((s, i) => (
+          {spaces.map((s) => (
             <Pressable
               key={s.key}
               accessibilityRole="button"
               accessibilityLabel={`${s.title}. ${s.sub}${s.locked ? '. Es de Empre Pro' : ''}`}
               accessibilityHint={s.locked ? 'Abre Pásate a Empre Pro' : undefined}
               onPress={s.onPress}
-              style={({ pressed }) => [styles.space, spaces.length % 2 === 1 && i === spaces.length - 1 && { width: '100%' }, s.locked && styles.spaceLocked, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.space, s.locked && styles.spaceLocked, pressed && { opacity: 0.85 }]}
             >
               <View style={[styles.spaceBody, s.locked && { opacity: LOCKED_OPACITY }]}>
                 <View style={[styles.spaceIcon, { backgroundColor: SPACE_LOOK[s.key].bg }]}>
