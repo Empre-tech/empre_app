@@ -1,3 +1,4 @@
+import { useEntityExamples } from '@/lib/useExamples';
 import { Ionicons } from '@/components/Icon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -50,6 +51,7 @@ export default function NewOfferScreen() {
   const queryClient = useQueryClient();
 
   const catalog = useQuery({ queryKey: ['catalog', entityId], queryFn: () => catalogApi.list(entityId ?? ''), enabled: Boolean(entityId) });
+  const ex = useEntityExamples(entityId);
   const offers = useQuery({ queryKey: ['offers', entityId], queryFn: () => offersApi.list(entityId ?? ''), enabled: Boolean(entityId) });
   const stats = useQuery({ queryKey: ['offer-stats', entityId], queryFn: () => offersApi.stats(entityId ?? ''), enabled: Boolean(entityId), staleTime: 60_000 });
   // Empre AI piensa con tus últimos 30 días. Sin Finanzas o sin datos simplemente no dice nada.
@@ -339,7 +341,7 @@ export default function NewOfferScreen() {
       </View>
 
       <View style={styles.card}>
-        <TextField label={useCatalog ? 'Título (opcional)' : 'Título'} placeholder={chosen.map((s) => s.name).join(' + ') || 'Corte + barba'} value={title} onChangeText={setTitle} />
+        <TextField label={useCatalog ? 'Título (opcional)' : 'Título'} placeholder={chosen.map((s) => s.name).join(' + ') || ex.offer} value={title} onChangeText={setTitle} />
         {useCatalog && !title.trim() && chosen.length ? <Text style={styles.note}>Si lo dejas vacío, se llama como lo que elegiste.</Text> : null}
         {titleIdeas.length ? (
           <View style={styles.chips} accessibilityLabel="Títulos que sugiere Empre AI">

@@ -1,3 +1,4 @@
+import { useEntityExamples } from '@/lib/useExamples';
 import { Ionicons } from '@/components/Icon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
@@ -39,6 +40,7 @@ interface Draft {
 export default function TeachScreen() {
   const { id, intent: intentParam, question: questionParam } = useLocalSearchParams<{ id: string; intent?: string; question?: string }>();
   const entityId = id ?? '';
+  const ex = useEntityExamples(entityId);
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(() =>
@@ -110,7 +112,7 @@ export default function TeachScreen() {
             {draft.intent === '' ? (
               <>
                 <Text style={styles.label}>La pregunta</Text>
-                <TextInput value={draft.question} onChangeText={(q) => setDraft({ ...draft, question: q.slice(0, 200) })} placeholder="¿Atienden niños?" placeholderTextColor={colors.faint} style={styles.input} accessibilityLabel="La pregunta" />
+                <TextInput value={draft.question} onChangeText={(q) => setDraft({ ...draft, question: q.slice(0, 200) })} placeholder={ex.question} placeholderTextColor={colors.faint} style={styles.input} accessibilityLabel="La pregunta" />
               </>
             ) : (
               <Text style={styles.hint}>Se suma a lo que Empre AI ya responde sobre {topicLabel(draft.intent).toLowerCase()} con lo que publicaste; si no habías publicado nada, responde con esto.</Text>
@@ -119,7 +121,7 @@ export default function TeachScreen() {
             <TextInput
               value={draft.answer}
               onChangeText={(a) => setDraft({ ...draft, answer: a.slice(0, MAX) })}
-              placeholder="Sí, desde los 3 años. Los sábados hay más fila."
+              placeholder={ex.answer}
               placeholderTextColor={colors.faint}
               style={[styles.input, styles.multi]}
               multiline

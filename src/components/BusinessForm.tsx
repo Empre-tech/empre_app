@@ -1,3 +1,4 @@
+import { examplesFor } from '@/lib/examples';
 import { Ionicons } from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -212,6 +213,8 @@ export function BusinessForm({ initial, draft }: Props) {
   const selectedCategory = (categories.data ?? []).find((c) => c.id === categoryId) ?? null;
   const availableSubcategories: Subcategory[] = selectedCategory?.subcategories ?? [];
   const selectedSubcategories = availableSubcategories.filter((s) => subcategoryIds.includes(s.id));
+  // Los ejemplos siguen a la categoría elegida (2026-11-29).
+  const ex = examplesFor(selectedCategory?.name, selectedSubcategories.map((x) => x.name));
 
   const selectCategory = (category: Category) => {
     setCategoryId(category.id);
@@ -696,7 +699,7 @@ export function BusinessForm({ initial, draft }: Props) {
             value={name}
             onChangeText={setName}
             autoCapitalize="words"
-            placeholder="Ej. Arepas de la Plaza"
+            placeholder={`Por ejemplo: ${ex.business}`}
           />
 
           {categoryField}
@@ -708,7 +711,7 @@ export function BusinessForm({ initial, draft }: Props) {
             onChangeText={setDescription}
             autoCapitalize="sentences"
             multiline
-            placeholder="Cuéntale a la gente qué ofreces"
+            placeholder={`Qué ofreces y qué te hace diferente. Por ejemplo: ${ex.item}, ${ex.detail.charAt(0).toLocaleLowerCase('es') + ex.detail.slice(1)}.`}
             style={styles.multiline}
             labelAccessory={
               <AIWritingAssist
@@ -728,7 +731,7 @@ export function BusinessForm({ initial, draft }: Props) {
             onChangeText={setTagline}
             autoCapitalize="sentences"
             maxLength={80}
-            placeholder="Ej. Corte clásico y barba, sin cita"
+            placeholder={`Por ejemplo: ${ex.tagline}`}
             labelAccessory={<Text style={styles.counter}>{tagline.length}/80 · sale en Descubre</Text>}
           />
 
@@ -804,7 +807,7 @@ export function BusinessForm({ initial, draft }: Props) {
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
-              placeholder="Ej. Arepas de la Plaza"
+              placeholder={`Por ejemplo: ${ex.business}`}
             />
 
             {draft?.nameSuggestions && draft.nameSuggestions.length > 0 ? (
@@ -841,7 +844,7 @@ export function BusinessForm({ initial, draft }: Props) {
               onChangeText={setDescription}
               autoCapitalize="sentences"
               multiline
-              placeholder="Cuéntale a la gente qué ofreces"
+              placeholder={`Qué ofreces y qué te hace diferente. Por ejemplo: ${ex.item}, ${ex.detail.charAt(0).toLocaleLowerCase('es') + ex.detail.slice(1)}.`}
               style={styles.multiline}
               labelAccessory={
                 <AIWritingAssist
@@ -861,7 +864,7 @@ export function BusinessForm({ initial, draft }: Props) {
               onChangeText={setTagline}
               autoCapitalize="sentences"
               maxLength={80}
-              placeholder="Ej. Corte clásico y barba, sin cita"
+              placeholder={`Por ejemplo: ${ex.tagline}`}
               labelAccessory={<Text style={styles.counter}>{tagline.length}/80 · sale en Descubre</Text>}
             />
 

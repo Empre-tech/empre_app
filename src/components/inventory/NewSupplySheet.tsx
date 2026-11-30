@@ -1,3 +1,4 @@
+import { useEntityExamples } from '@/lib/useExamples';
 import { Ionicons } from '@/components/Icon';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -51,6 +52,7 @@ function Body({ entityId, existing, initialSection, onClose, onAdded }: Props) {
   const [mode, setMode] = useState<'light' | 'exact'>('light');
   // Contar cuánto hay es de Empre Pro: en Base, «Cuento» se ve en gris con la corona.
   const plan = useEntityPlan(entityId);
+  const ex = useEntityExamples(entityId);
   const [proNote, setProNote] = useState(false);
   const [qty, setQty] = useState('');
   const [unit, setUnit] = useState('unidad');
@@ -110,7 +112,7 @@ function Body({ entityId, existing, initialSection, onClose, onAdded }: Props) {
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Ej. Carne molida"
+                placeholder={`Por ejemplo: ${ex.supply}`}
                 placeholderTextColor={colors.muted}
                 style={styles.input}
                 maxLength={60}

@@ -24,6 +24,7 @@ import { liveParse } from '@/lib/voiceLive';
 import { liveRows, micLevel, phaseCopy, voicePhase, wordTone, type LiveRow, type WordTone } from '@/lib/voiceStage';
 import { linesTotal, pickVariant, reopenVariants, splitByVariants, visibleVariants, withVariantChoices } from '@/lib/voiceVariants';
 import { TrackModeChips } from '@/components/inventory/TrackModeChips';
+import { examplesFor } from '@/lib/examples';
 import { addedProductsText, dictatedProducts, productName, splitPrice, type DictatedProduct } from '@/lib/voiceProducts';
 import { availabilityLine, countFromWords, dictatedPrice, inventoryIntent, isMoneyTalk, isPriceStatement, itemNamedIn, sameNameItem, similarItems } from '@/lib/voiceNewItem';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
@@ -262,6 +263,10 @@ export function VoiceSheet({
   const mine = useQuery({ queryKey: ['my-entities'], queryFn: entitiesApi.mine, enabled: visible && !isSearch, staleTime: 60_000 });
   const businessName = mine.data?.find((e) => e.id === entityId)?.name;
   const chipLabel = MODULE_COPY[module].label ?? businessName ?? 'Tu negocio';
+  // Los ejemplos son del negocio (2026-11-29): una barbería no ve «Llegaron 24 gaseosas».
+  const own = mine.data?.find((e) => e.id === entityId);
+  const ex = examplesFor(own?.category_name, own?.subcategories?.map((x) => x.name));
+  const examples = module === 'inventory' ? [`Agrega ${ex.many}`, `¿Hay ${ex.supply.toLowerCase()}?`, ...MODULE_COPY.inventory.examples.slice(0, 2)] : MODULE_COPY[module].examples;
 
   const listen = async () => {
     if (listening) {
@@ -865,7 +870,7 @@ export function VoiceSheet({
                     ref={inputRef}
                     value={text}
                     onChangeText={setText}
-                    placeholder={isSearch ? 'Ej: Comida rápida abierta ahora con oferta…' : `Ej: ${MODULE_COPY[module].examples[0]}…`}
+                    placeholder={isSearch ? 'Ej: Comida rápida abierta ahora con oferta…' : `Por ejemplo: ${examples[0]}…`}
                     placeholderTextColor={colors.faint}
                     style={styles.stageInput}
                     multiline
@@ -893,7 +898,7 @@ export function VoiceSheet({
 
                 {phase === 'ready' && !keyboardOpen ? (
                   <View style={styles.prompts}>
-                    {(isSearch ? QUICK_PROMPTS.search : MODULE_COPY[module].examples).map((prompt) => (
+                    {(isSearch ? QUICK_PROMPTS.search : examples).map((prompt) => (
                       <Pressable
                         key={prompt}
                         accessibilityRole="button"

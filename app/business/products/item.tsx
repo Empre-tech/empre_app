@@ -23,6 +23,7 @@ import { LOCKED_OPACITY, ProTag } from '@/components/pro/ProTag';
 import { SubScreenHeader } from '@/components/profile/SubScreenHeader';
 import { TextField } from '@/components/TextField';
 import { FEATURES } from '@/config';
+import { examplesFor } from '@/lib/examples';
 import { parseVariantInput, AUDIENCE_OPTIONS, audienceText, catalogCopy, defaultItemKind, parsePriceInput, type ItemKind } from '@/lib/catalog';
 import { mediaUrl } from '@/lib/image';
 import { fmtQty, itemLine, MODE_LABEL, splitTabs } from '@/lib/inventory';
@@ -61,6 +62,8 @@ export default function ItemScreen() {
 
   const business = useQuery({ queryKey: ['entity', entityId], queryFn: () => entitiesApi.get(entityId), enabled: Boolean(entityId) });
   const copy = catalogCopy(business.data?.category?.name, business.data?.business_profile);
+  // Los ejemplos de las casillas son del negocio (2026-11-29): una barbería ve «Corte clásico»; un fruver, «Aguacate Hass».
+  const ex = examplesFor(business.data?.category?.name, business.data?.subcategories?.map((x) => x.name));
   const catalog = useQuery({ queryKey: ['catalog', entityId], queryFn: () => catalogApi.list(entityId), enabled: Boolean(entityId) });
   const inv = useQuery({ queryKey: ['ledger', entityId, 'inventory'], queryFn: () => ledgerApi.inventory(entityId), enabled: Boolean(entityId) && FEATURES.ledger });
 
@@ -502,7 +505,7 @@ export default function ItemScreen() {
     <View style={{ gap: spacing.sm }}>
       <TextField
         label="Escríbelo como lo dirías"
-        placeholder={isService ? 'corte con lavado 30 min 20 mil' : copy.kind === 'food' ? 'bandeja paisa 22 mil' : 'arroz 500 g 3.500'}
+        placeholder={ex.quick}
         value={spoken}
         onChangeText={onSpoken}
         autoCapitalize="none"
@@ -564,7 +567,7 @@ export default function ItemScreen() {
   const nameField = (
     <TextField
       label={isVariant ? 'Variante' : 'Nombre'}
-      placeholder={isVariant ? 'Chocolate' : isService ? 'Corte clásico' : copy.kind === 'food' ? 'Bandeja paisa' : 'Arroz 500 g'}
+      placeholder={isVariant ? ex.variant : ex.item}
       value={name}
       onChangeText={setName}
       autoCapitalize="sentences"
@@ -582,7 +585,7 @@ export default function ItemScreen() {
             value={price}
             onChangeText={setPrice}
             keyboardType="numeric"
-            placeholder={isVariant && parent?.price != null ? `${fmtQty(parent.price)} (igual)` : '25.000'}
+            placeholder={isVariant && parent?.price != null ? `${fmtQty(parent.price)} (igual)` : formatPesos(ex.price).slice(1)}
             placeholderTextColor={colors.muted}
             style={styles.moneyInput}
             accessibilityLabel="Precio"
@@ -662,7 +665,7 @@ export default function ItemScreen() {
   const descriptionField = (
     <TextField
       label="Descripción (opcional)"
-      placeholder={isService ? 'Con tijera y máquina' : 'Marca, tamaño, sabor…'}
+      placeholder={ex.detail}
       value={description}
       onChangeText={setDescription}
       autoCapitalize="sentences"
@@ -741,7 +744,7 @@ export default function ItemScreen() {
           <Text style={styles.fieldLabel}>¿Cuánto te cuesta a ti?</Text>
           <View style={styles.money}>
             <Text style={styles.moneySign}>$</Text>
-            <TextInput value={cost} onChangeText={setCost} keyboardType="numeric" placeholder="18.000" placeholderTextColor={colors.muted} style={styles.moneyInput} accessibilityLabel="Cuánto te cuesta" />
+            <TextInput value={cost} onChangeText={setCost} keyboardType="numeric" placeholder={formatPesos(Math.round((ex.price * 0.6) / 100) * 100).slice(1)} placeholderTextColor={colors.muted} style={styles.moneyInput} accessibilityLabel="Cuánto te cuesta" />
             <Text style={styles.metaSmall}>por unidad</Text>
           </View>
           {margin ? (
@@ -859,7 +862,7 @@ export default function ItemScreen() {
           <TextInput
             value={newVariant}
             onChangeText={setNewVariant}
-            placeholder={variants.length ? 'Otra: Talla 41, Color negro' : 'Ej. Talla 40, Color negro'}
+            placeholder={variants.length ? `Otra, por ejemplo: ${ex.variant}` : `Por ejemplo: ${ex.variant}`}
             placeholderTextColor={colors.muted}
             style={styles.input}
             maxLength={40}
