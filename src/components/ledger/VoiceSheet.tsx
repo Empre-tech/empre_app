@@ -25,6 +25,10 @@ import { liveRows, micLevel, phaseCopy, voicePhase, wordTone, type LiveRow, type
 import { linesTotal, pickVariant, reopenVariants, splitByVariants, visibleVariants, withVariantChoices } from '@/lib/voiceVariants';
 import { TrackModeChips } from '@/components/inventory/TrackModeChips';
 import { examplesFor } from '@/lib/examples';
+import { orderSaid } from '@/lib/orders';
+import { OrderReview } from '@/components/orders/OrderReview';
+import { addToOpenOrder, toLineInputs, useOrderData, type OrderDraftLine } from '@/components/orders/orderDraft';
+import type { Order } from '@/api/orders';
 import { addedProductsText, dictatedProducts, productName, splitPrice, type DictatedProduct } from '@/lib/voiceProducts';
 import { availabilityLine, countFromWords, dictatedPrice, inventoryIntent, isMoneyTalk, isPriceStatement, itemNamedIn, sameNameItem, similarItems } from '@/lib/voiceNewItem';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
@@ -222,6 +226,12 @@ export function VoiceSheet({
   const [answer, setAnswer] = useState<{ name: string; text: string; exact: InventoryItem | null; rows: InventoryItem[] } | null>(null);
   // Varios productos dictados de una vez (2026-11-29): «zapatos Nike 200 mil, gorra Puma 50 mil».
   const [bulk, setBulk] = useState<{ text: string; rows: DictatedProduct[] } | null>(null);
+  // Para un pedido (2026-11-29): «Juana me encargó 2 yogures» se revisa por cliente y va al pedido abierto.
+  const [orderDraft, setOrderDraft] = useState<{ text: string; drafts: OrderDraftLine[] } | null>(null);
+  const [orderPhones, setOrderPhones] = useState<Record<string, string>>({});
+  const [orderDone, setOrderDone] = useState<Order | null>(null);
+  const [orderBusy, setOrderBusy] = useState(false);
+  const orderData = useOrderData(visible && !isSearch ? entityId : '');
   const [actions, setActions] = useState<VoiceAction[]>([]);
   const [done, setDone] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
@@ -306,6 +316,9 @@ export function VoiceSheet({
       setResult(null);
       setAnswer(null);
       setBulk(null);
+      setOrderDraft(null);
+      setOrderPhones({});
+      setOrderDone(null);
       setOther(null);
       setNumbers(null);
     setAiReply(null);
@@ -405,6 +418,16 @@ export function VoiceSheet({
 
   // Preguntar, sumar, descontar y contar no pasan por el modelo: se resuelven aquí, al instante y sin costo.
   const handleLocally = async (t: string): Promise<boolean> => {
+    // Para un pedido: no pasa por Empre AI ni cuenta para el límite.
+    const forOrder = isMoneyTalk(t) ? null : orderSaid(t);
+    if (forOrder) {
+      const drafts = orderData.read(forOrder);
+      if (drafts.length) {
+        setOrderPhones({});
+        setOrderDraft({ text: t, drafts });
+        return true;
+      }
+    }
     const intent = isMoneyTalk(t) || isPriceStatement(t) ? null : inventoryIntent(t);
     // «30 pollos» desde el botón Empre en otra pantalla: dos lecturas, así que se pregunta antes de gastar el tope.
     if (intent && intent.kind === 'count' && askWhichReading(module, intent.kind, false)) {
@@ -476,6 +499,8 @@ export function VoiceSheet({
     setDoubt(null);
     setAnswer(null);
     setBulk(null);
+    setOrderDraft(null);
+    setOrderDone(null);
     setText('');
   };
 
@@ -602,6 +627,8 @@ export function VoiceSheet({
       ? 'Eso es de otro lugar: te digo a dónde ir. No cuenta para tu límite del mes.'
       : mode !== 'search' && text.trim() && !listening && !busy && numberQuestions(text).length > 0
         ? 'Vas a preguntar por tus números: sale de lo que anotaste y no cuenta para tu límite del mes.'
+        : mode !== 'search' && text.trim() && !listening && !busy && orderSaid(text)
+          ? 'Vas a anotar en tu pedido abierto. No cuenta para tu límite del mes.'
         : mode !== 'search' && text.trim() && rows.length === 0 && !listening && !busy
       ? liveIntent?.kind === 'new'
         ? dictatedProducts(addedProductsText(text) ?? liveIntent.name, []).length > 1
@@ -640,7 +667,7 @@ export function VoiceSheet({
       <KeyboardSheet style={styles.backdrop}>
         {/* La franja de arriba cierra solo si no estás escribiendo (2026-11-24): al abrir el teclado la hoja se mueve y un
             toque de más la cerraba, con lo escrito. */}
-        <Pressable style={{ height: insets.top + 24 }} onPress={result || answer || bulk || keyboardOpen || text.trim() ? undefined : onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
+        <Pressable style={{ height: insets.top + 24 }} onPress={result || answer || bulk || orderDraft || orderDone || keyboardOpen || text.trim() ? undefined : onClose} accessibilityRole="button" accessibilityLabel="Cerrar" />
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
           {done ? (
             <View style={styles.doneBox}>
@@ -665,6 +692,65 @@ export function VoiceSheet({
                 <Button title="Listo" onPress={onClose} />
               </View>
             </View>
+          ) : orderDone ? (
+            <View style={styles.doneBox}>
+              <Chispa size={104} mood="contento" />
+              <Text style={styles.stageTitle} accessibilityLiveRegion="polite">
+                {`Anotado en el pedido n.º ${orderDone.number}`}
+              </Text>
+              <Text style={styles.cardMeta}>{`${orderDone.lines?.length ?? 0} en el pedido · ${orderDone.customers} ${orderDone.customers === 1 ? 'cliente' : 'clientes'}`}</Text>
+              <View style={{ alignSelf: 'stretch', gap: spacing.sm }}>
+                <Button
+                  title="Ver el pedido"
+                  variant="secondary"
+                  onPress={() => {
+                    const id = orderDone.id;
+                    onClose();
+                    setTimeout(() => router.push({ pathname: '/business/orders/order', params: { entityId, orderId: id } }), 80);
+                  }}
+                />
+                <Button title="Listo" onPress={onClose} />
+              </View>
+            </View>
+          ) : orderDraft ? (
+            <>
+              <AiHead status="tu pedido" />
+              <Text style={styles.title}>{orderDraft.drafts.length === 1 ? 'Vas a anotar 1 en tu pedido' : `Vas a anotar ${orderDraft.drafts.length} en tu pedido`}</Text>
+              <Text style={styles.heard} numberOfLines={3}>
+                Dijiste: «{orderDraft.text}»
+              </Text>
+              <ScrollView style={{ maxHeight: 470 }} contentContainerStyle={{ gap: spacing.md }} keyboardShouldPersistTaps="handled">
+                <OrderReview
+                  drafts={orderDraft.drafts}
+                  setDrafts={(fn) => setOrderDraft((d) => (d ? { ...d, drafts: fn(d.drafts) } : d))}
+                  customers={orderData.customers}
+                  phones={orderPhones}
+                  setPhones={setOrderPhones}
+                />
+              </ScrollView>
+              {error ? <Text style={styles.error}>{error}</Text> : null}
+              <View style={{ gap: spacing.sm }}>
+                <Button
+                  title="Agregar al pedido"
+                  disabled={!orderDraft.drafts.length}
+                  loading={orderBusy}
+                  onPress={() => {
+                    setOrderBusy(true);
+                    setError(null);
+                    void addToOpenOrder(entityId, toLineInputs(orderDraft.drafts, orderData.customers, orderPhones))
+                      .then((o) => {
+                        void qc.invalidateQueries({ queryKey: ['orders', entityId] });
+                        void qc.invalidateQueries({ queryKey: ['ledger', entityId, 'parties'] });
+                        setOrderDraft(null);
+                        setOrderDone(o);
+                      })
+                      .catch((e: unknown) => setError(errorText(e)))
+                      .finally(() => setOrderBusy(false));
+                  }}
+                />
+                <Button title="Volver a decirlo" variant="ghost" onPress={again} />
+              </View>
+            </>
           ) : bulk ? (
             <BulkProducts
               entityId={entityId}

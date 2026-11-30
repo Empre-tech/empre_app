@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { byCustomer, readyMessage, shoppingList, spokenOrderLines, supplierMessage } from './orders.ts';
+import { byCustomer, orderSaid, readyMessage, shoppingList, spokenOrderLines, supplierMessage } from './orders.ts';
 
 const lines = [
   { name: 'Nike Air Max', qty: 2, party_id: 'j', party: { id: 'j', name: 'Juana Pérez', phone: '3001112222' } },
@@ -52,4 +52,17 @@ test('spokenOrderLines con el cliente al principio', () => {
 test('spokenOrderLines: el cliente con nombre completo y en minúscula, después del último «para»', () => {
   assert.deepEqual(spokenOrderLines('2 yogures de fresa para jesús david olivera posada'), [{ qty: 2, name: 'Yogures de fresa', customer: 'Jesús David Olivera Posada' }]);
   assert.deepEqual(spokenOrderLines('una crema para manos para Rosa'), [{ qty: 1, name: 'Crema para manos', customer: 'Rosa' }]);
+});
+
+test('orderSaid reconoce lo que va a un pedido', () => {
+  assert.equal(orderSaid('Juana me encargó 2 yogures de fresa'), 'para Juana: 2 yogures de fresa');
+  assert.equal(orderSaid('anota en el pedido 2 camisetas para Carlos'), '2 camisetas para Carlos');
+  assert.equal(orderSaid('pedido: una gorra para Rosa'), 'una gorra para Rosa');
+  assert.equal(orderSaid('agrega 3 medias para Juana al pedido'), '3 medias para Juana');
+  assert.equal(orderSaid('vendí 2 camisetas'), null);
+  assert.equal(orderSaid('agrega zapatos nike a 200 mil'), null);
+  assert.deepEqual(spokenOrderLines(orderSaid('doña Rosa me encargó 2 jeans y una correa') ?? ''), [
+    { qty: 2, name: 'Jeans', customer: 'Rosa' },
+    { qty: 1, name: 'Correa', customer: 'Rosa' },
+  ]);
 });

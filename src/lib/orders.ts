@@ -135,3 +135,18 @@ export function spokenOrderLines(text: string): SpokenLine[] {
     })
     .filter((l) => l.name.length >= 2);
 }
+
+/**
+ * ¿Lo dicho es para un pedido? (2026-11-29, «Habla con Empre»). «Juana me encargó 2 yogures», «anota en el pedido 2
+ * camisetas para Carlos», «pedido: una gorra para Rosa». Devuelve el texto listo para `spokenOrderLines`, o null.
+ */
+export function orderSaid(text: string): string | null {
+  const t = text.trim().replace(/[.]+$/, '');
+  const asked = /^(?:(?:la|el|don|doña|dona)\s+)?(.+?)\s+me\s+(?:encarg[oó]|encargaron|pidi[oó]\s+(?:que\s+le\s+(?:traiga|consiga|pida)|por\s+encargo|de\s+encargo))\s+(.+)$/i.exec(t);
+  if (asked && asked[1].split(/\s+/).length <= 5) return `para ${asked[1]}: ${asked[2]}`;
+  const into = /^(?:(?:anota|anótale|anotale|apunta|agrega|agrégale|agregale|pon|ponle|añade|mete)\s+)?(?:(?:(?:en|a)\s+(?:el|mi)|al)\s+pedido|(?:en|a)\s+(?:los|mis)\s+encargos?|pedido|encargo)\s*:?\s+(.+)$/i.exec(t);
+  if (into) return into[1];
+  const tail = /^(?:(?:anota|apunta|agrega|pon|añade)\s+)?(.+?)\s+(?:(?:(?:en|a)\s+(?:el|mi)|al)\s+pedido|(?:de|por)\s+encargo)$/i.exec(t);
+  if (tail) return tail[1];
+  return null;
+}

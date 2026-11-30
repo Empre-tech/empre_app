@@ -1,7 +1,7 @@
 import { Ionicons } from '@/components/Icon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ordersApi, type Order } from '@/api/orders';
@@ -19,7 +19,7 @@ const dateOf = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day:
  * junta varios, le compra a su proveedor. Arriba los abiertos; abajo, el historial.
  */
 export default function OrdersScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, all: allParam } = useLocalSearchParams<{ id: string; all?: string }>();
   const entityId = id ?? '';
   const router = useRouter();
   const qc = useQueryClient();
@@ -36,6 +36,28 @@ export default function OrdersScreen() {
     },
   });
   const list = active.data ?? [];
+  // Sin pensar en «pedidos» (2026-11-29): al entrar se abre el que está recibiendo pedidos; si no hay ninguno, se
+  // abre uno nuevo. La lista completa sale con «Ver todos los pedidos».
+  const routed = useRef(false);
+  useEffect(() => {
+    if (allParam || routed.current || !active.data) return;
+    const current = active.data.find((o) => o.status === 'open');
+    if (current) {
+      routed.current = true;
+      router.replace({ pathname: '/business/orders/order', params: { entityId, orderId: current.id } });
+    } else if (active.data.length === 0) {
+      routed.current = true;
+      void ordersApi
+        .create(entityId, { id: newClientId() })
+        .then((o) => {
+          void qc.invalidateQueries({ queryKey: ['orders', entityId] });
+          router.replace({ pathname: '/business/orders/order', params: { entityId, orderId: o.id } });
+        })
+        .catch(() => {
+          routed.current = false;
+        });
+    }
+  }, [active.data, allParam, entityId, qc, router]);
 
   return (
     <View style={styles.screen}>
@@ -56,7 +78,8 @@ export default function OrdersScreen() {
         )}
 
         {create.isError ? <Text style={styles.error}>{create.error instanceof Error ? create.error.message : 'No se pudo crear el pedido.'}</Text> : null}
-        <Button title="Nuevo pedido" onPress={() => create.mutate()} loading={create.isPending} />
+        {/* Solo un pedido recibe a la vez: «Nuevo pedido» aparece cuando el anterior ya se envió. */}
+        {!list.some((o) => o.status === 'open') ? <Button title="Nuevo pedido" onPress={() => create.mutate()} loading={create.isPending} /> : null}
 
         <Pressable accessibilityRole="button" onPress={() => setShowHistory((v) => !v)} style={styles.historyToggle} hitSlop={8}>
           <Text style={styles.link}>{showHistory ? 'Ocultar el historial' : 'Ver el historial'}</Text>
