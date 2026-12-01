@@ -14,6 +14,7 @@ import { VoiceSheet } from '@/components/ledger/VoiceSheet';
 import { GoProSheet } from '@/components/pro/GoProSheet';
 import { LOCKED_OPACITY, ProTag } from '@/components/pro/ProTag';
 import { FEATURES } from '@/config';
+import { catalogCopy } from '@/lib/catalog';
 import { getPhoneFlag, setPhoneFlag } from '@/lib/phoneFlags';
 import { PRO_PRICE_AMOUNT } from '@/lib/proPlan';
 import type { AssistantModule } from '@/lib/assistantRoute';
@@ -335,26 +336,68 @@ export function EmpreButton({
         ask,
       ];
 
-  // Ir directo a cada espacio del negocio (2026-12-01): sin pasar por Mi negocio → el negocio → el espacio.
-  const spaces: Item[] =
-    entities.length && !here
-      ? [
-          { key: 'go-finance', title: 'Finanzas', icon: 'wallet-outline', tone: 'money', forBusiness: (id) => router.push({ pathname: '/business/ledger/[id]', params: { id } }) },
-          { key: 'go-inventory', title: 'Inventario', icon: 'cube-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/[id]', params: { id } }) },
-          { key: 'go-orders', title: 'Pedidos', icon: 'bag-handle-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/orders/[id]', params: { id } }) },
-          { key: 'go-offers', title: 'Ofertas', icon: 'pricetag-outline', tone: 'offer', forBusiness: (id) => router.push({ pathname: '/business/offers', params: { entityId: id } }) },
-        ]
-      : [];
-  const spacesRow = spaces.length ? (
-    <View accessibilityRole="menu" accessibilityLabel="Ir a" style={styles.spaces}>
-      {spaces.map((it) => (
-        <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={`Ir a ${it.title}`} onPress={() => run(it)} style={({ pressed }) => [styles.space, pressed && styles.pressed]}>
-          <ItemIcon icon={it.icon} tone={it.tone} />
-          <Text style={styles.spaceText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            {it.title}
-          </Text>
-        </Pressable>
+  // El menú en cuadrícula (2026-12-01): todo del mismo tamaño y en un solo formato. Arriba, ir a cada espacio del
+  // negocio; abajo, lo que se anota todos los días; y Habla con Empre como barra ancha junto al pulgar.
+  const gridMode = entities.length > 0 && !here && !inline;
+  const refBiz = entities.find((e) => e.id === (entityId ?? lastId)) ?? entities[0];
+  const refCopy = catalogCopy(refBiz?.category_name);
+  // Un negocio de servicios (barbería, consultorio) usa la agenda; uno que vende, los pedidos.
+  const usesAgenda = FEATURES.agenda && refCopy.kind === 'service';
+  const goRow: Item[] = [
+    { key: 'go-finance', title: 'Finanzas', icon: 'wallet-outline', tone: 'money', forBusiness: (id) => router.push({ pathname: '/business/ledger/[id]', params: { id } }) },
+    { key: 'go-inventory', title: 'Inventario', icon: 'cube-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/[id]', params: { id } }) },
+    usesAgenda
+      ? { key: 'go-agenda', title: 'Agenda', icon: 'calendar-outline', tone: 'plain', locked: allBase, proOnly: true, forBusiness: (id) => (isBase(id) ? offerPro(id) : router.push({ pathname: '/business/agenda/[id]', params: { id } })) }
+      : { key: 'go-orders', title: 'Pedidos', icon: 'bag-handle-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/orders/[id]', params: { id } }) },
+    { key: 'go-offers', title: 'Ofertas', icon: 'pricetag-outline', tone: 'offer', forBusiness: (id) => router.push({ pathname: '/business/offers', params: { entityId: id } }) },
+  ];
+  const noteRow: Item[] = [
+    { ...sale, title: 'Venta' },
+    { ...expense, title: 'Gasto' },
+    { key: 'product', title: refCopy.kind === 'service' ? 'Servicio' : 'Producto', icon: 'add-circle-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/item', params: { entityId: id } }) },
+    { key: 'scan', title: 'Canjear QR', icon: 'scan-outline', tone: 'plain', go: () => router.push('/business/scan') },
+  ];
+  const tile = (it: Item) => (
+    <Pressable
+      key={it.key}
+      accessibilityRole="button"
+      accessibilityLabel={`${it.title}${it.locked ? '. Es de Empre Pro' : ''}`}
+      onPress={() => run(it)}
+      style={({ pressed }) => [styles.tile, pressed && styles.tilePressed]}
+    >
+      <View style={it.locked ? { opacity: LOCKED_OPACITY } : undefined}>
+        <ItemIcon icon={it.icon} tone={it.tone} />
+      </View>
+      <Text style={[styles.tileText, it.locked && { opacity: LOCKED_OPACITY }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+        {it.title}
+      </Text>
+      {it.locked ? (
+        <View style={styles.tileCrown}>
+          <CrownIcon size={12} color={colors.ink} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+  const grid = gridMode ? (
+    <View accessibilityRole="menu" style={styles.grid}>
+      {goProItem.map((it) => (
+        <MenuItem key={it.key} it={it} onPress={() => run(it)} />
       ))}
+      <Text style={styles.gridLabel}>Ir a</Text>
+      <View style={styles.tiles}>{goRow.map(tile)}</View>
+      <View style={styles.gridLine} />
+      <Text style={styles.gridLabel}>Anotar</Text>
+      <View style={styles.tiles}>{noteRow.map(tile)}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Habla con Empre AI${talk.locked ? '. Es de Empre Pro' : ''}`} onPress={() => run(talk)} style={({ pressed }) => [styles.talkBar, talk.locked && styles.talkLocked, pressed && styles.pressed]}>
+        <Ionicons name="sparkles" size={20} color={talk.locked ? colors.muted : colors.brand} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.talkTitle}>Habla con Empre AI</Text>
+          <Text style={styles.talkSub} numberOfLines={1}>
+            Di una venta, un gasto, lo que llegó o un pedido
+          </Text>
+        </View>
+        {talk.locked ? <ProTag /> : <Ionicons name="mic-outline" size={20} color={colors.ink} />}
+      </Pressable>
     </View>
   ) : null;
 
@@ -445,12 +488,10 @@ export function EmpreButton({
             <View accessibilityRole="menu" style={[styles.menuBox, inline ? { bottom: bottom + size + 10 } : menuPlace, { maxHeight: menuRoom }]}>
               {/* En pantallas bajitas el menú se desliza en vez de salirse por arriba. */}
               <ScrollView ref={menuScroll} onContentSizeChange={() => (inline || menuAbove ? menuScroll.current?.scrollToEnd({ animated: false }) : undefined)} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.menuList, !inline && pos.side === 'left' && { alignItems: 'flex-start' }]}>
-              {/* Los accesos, siempre del lado lejano al botón; lo de anotar, junto al pulgar. */}
-              {inline || menuAbove ? spacesRow : null}
-              {(inline || menuAbove ? items : [...items].reverse()).map((it) => (
-                <MenuItem key={it.key} it={it} big={it.key === 'ai' && !entities.length} onPress={() => run(it)} />
-              ))}
-              {!inline && !menuAbove ? spacesRow : null}
+              {grid ??
+                (inline || menuAbove ? items : [...items].reverse()).map((it) => (
+                  <MenuItem key={it.key} it={it} big={it.key === 'ai' && !entities.length} onPress={() => run(it)} />
+                ))}
               {here && here.items.length > 0 ? (
                 <>
                   <Text style={styles.hereLabel}>{here.label}</Text>
@@ -494,9 +535,18 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabOpen: { shadowOpacity: 0.22 },
-  spaces: { alignSelf: 'stretch', flexDirection: 'row', gap: 4, padding: 6, marginBottom: 4, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: colors.ink, shadowOpacity: 0.12, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  space: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 16 },
-  spaceText: { fontSize: 12.5, fontFamily: fonts.ui.semibold, color: colors.ink },
+  grid: { alignSelf: 'stretch', gap: 6, padding: 10, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: colors.ink, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  gridLabel: { paddingHorizontal: 6, fontSize: 12, fontFamily: fonts.ui.bold, letterSpacing: 0.4, color: colors.muted },
+  gridLine: { height: 1, marginHorizontal: 6, marginVertical: 2, backgroundColor: colors.line },
+  tiles: { flexDirection: 'row' },
+  tile: { flex: 1, minWidth: 0, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 2, borderRadius: 16 },
+  tilePressed: { backgroundColor: colors.well },
+  tileText: { fontSize: 12.5, fontFamily: fonts.ui.semibold, color: colors.ink },
+  tileCrown: { position: 'absolute', top: 4, right: 10 },
+  talkBar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, marginTop: 4, paddingHorizontal: 14, borderRadius: 18, backgroundColor: colors.primarySoft },
+  talkLocked: { backgroundColor: colors.well },
+  talkTitle: { fontSize: 15, fontFamily: fonts.ui.bold, color: colors.ink },
+  talkSub: { fontSize: 12, fontFamily: fonts.ui.medium, color: colors.muted },
   // El sitio del botón que flota: se arrastra y se pega a un lado.
   fabSpot: { position: 'absolute' },
   // En la barra de una pantalla del negocio: en línea, a la derecha de «Nuevo producto».
