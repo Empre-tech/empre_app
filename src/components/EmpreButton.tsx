@@ -2,8 +2,9 @@ import { CrownIcon, Ionicons } from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Modal, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entitiesApi } from '@/api/endpoints';
 import type { EntityOwnerItem } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
@@ -98,6 +99,18 @@ export const EMPRE_BUTTON = 60;
 /** En la barra de una pantalla del negocio el botón es un poco más chico (junto a «Nuevo producto»). */
 export const EMPRE_BUTTON_INLINE = 52;
 const SIDE = 16;
+const FAB_KEY = 'empre-button-position';
+
+/**
+ * Dónde dejó el dueño el botón (2026-12-01): como el botón flotante del iPhone, se arrastra y se pega al lado más
+ * cercano. `lift` es cuánto sube sobre su sitio de siempre. Se recuerda en este teléfono y en memoria, para que no
+ * salte al cambiar de pantalla.
+ */
+interface FabPos {
+  side: 'left' | 'right';
+  lift: number;
+}
+let fabCache: FabPos | null = null;
 const FADE_MS = 140;
 const FOLLOW_MS = 80;
 
@@ -163,6 +176,50 @@ export function EmpreButton({
   const [voiceFor, setVoiceFor] = useState<string | null>(null);
   const [goPro, setGoPro] = useState<{ id: string; name: string }[] | null>(null);
   const [fade] = useState(() => new Animated.Value(0));
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [pos, setPos] = useState<FabPos>(() => fabCache ?? { side: 'right', lift: 0 });
+  useEffect(() => {
+    if (inline || fabCache) return;
+    void getPhoneFlag(FAB_KEY).then((v) => {
+      if (!v) return;
+      try {
+        const p = JSON.parse(v) as FabPos;
+        if ((p.side === 'left' || p.side === 'right') && typeof p.lift === 'number') {
+          fabCache = p;
+          setPos(p);
+        }
+      } catch {
+        // un valor dañado: se queda en su sitio de siempre
+      }
+    });
+  }, [inline]);
+  const maxLift = Math.max(0, screenH - insets.top - 24 - bottom - size);
+  const lift = inline ? 0 : Math.min(Math.max(pos.lift, 0), maxLift);
+  const fabBottom = bottom + lift;
+  const sideStyle = pos.side === 'left' && !inline ? { left: SIDE, right: undefined } : { right: SIDE };
+  // El menú sale hacia donde hay espacio: arriba del botón si está abajo, debajo si lo subiste.
+  const menuAbove = fabBottom < screenH * 0.55;
+  const menuPlace = menuAbove ? { bottom: fabBottom + size + 10 } : { top: screenH - fabBottom + 10 };
+  const [drag] = useState(() => new Animated.ValueXY());
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        // Un toque abre el menú; solo moverlo unos píxeles empieza el arrastre.
+        onMoveShouldSetPanResponder: (_, g) => !inline && (Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8),
+        onPanResponderMove: Animated.event([null, { dx: drag.x, dy: drag.y }], { useNativeDriver: false }),
+        onPanResponderRelease: (_, g) => {
+          const left = (pos.side === 'right' ? screenW - SIDE - size : SIDE) + g.dx;
+          const next: FabPos = { side: left + size / 2 < screenW / 2 ? 'left' : 'right', lift: Math.min(Math.max(lift - g.dy, 0), maxLift) };
+          drag.setValue({ x: 0, y: 0 });
+          fabCache = next;
+          setPos(next);
+          void setPhoneFlag(FAB_KEY, JSON.stringify(next));
+        },
+        onPanResponderTerminate: () => drag.setValue({ x: 0, y: 0 }),
+      }),
+    [inline, drag, pos.side, screenW, size, lift, maxLift],
+  );
 
   // Empre Pro va por negocio: el de esta pantalla, o todos los tuyos. Mientras no se sabe, nada sale cerrado.
   const planIds = entityId ? [entityId] : entities.map((e) => e.id);
@@ -245,6 +302,8 @@ export function EmpreButton({
         // Un rol por lugar (lienzo v113): canjear vive aquí, no en la carta de Perfil.
         { key: 'scan', title: 'Canjear un QR', icon: 'scan-outline', tone: 'plain', go: () => router.push('/business/scan') },
         { key: 'service', title: 'Subir un servicio', icon: 'camera-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/item', params: { entityId: id } }) },
+        // Inventario a un toque (2026-12-01): antes había que ir a Mi negocio, entrar al negocio y luego a Inventario.
+        { key: 'inventory', title: 'Tu inventario', icon: 'cube-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/[id]', params: { id } }) },
         offer,
         ...(FEATURES.agenda
           ? [
@@ -281,17 +340,23 @@ export function EmpreButton({
   return (
     <>
       {fabHidden ? null : (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={entities.length ? 'Empre: anotar una venta o un gasto, Empre AI y más' : 'Empre: Empre AI, tus salidas y tus citas'}
-        onPress={() => {
-          onOpen?.();
-          setOpen(true);
-        }}
-        style={({ pressed }) => [inline ? styles.fabInline : styles.fab, !inline && { bottom }, { width: size, height: size, borderRadius: size / 2 }, pressed && styles.pressed]}
+      <Animated.View
+        {...(inline ? {} : pan.panHandlers)}
+        style={inline ? undefined : [styles.fabSpot, sideStyle, { bottom: fabBottom, transform: drag.getTranslateTransform() }]}
       >
-        <EmpreMark color="#FFFFFF" size={inline ? 30 : 34} />
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={entities.length ? 'Empre: anotar una venta o un gasto, Empre AI y más' : 'Empre: Empre AI, tus salidas y tus citas'}
+          accessibilityHint={inline ? undefined : 'Mantén y arrastra para moverlo'}
+          onPress={() => {
+            onOpen?.();
+            setOpen(true);
+          }}
+          style={({ pressed }) => [styles.fabInline, { width: size, height: size, borderRadius: size / 2 }, pressed && styles.pressed]}
+        >
+          <EmpreMark color="#FFFFFF" size={inline ? 30 : 34} />
+        </Pressable>
+      </Animated.View>
       )}
 
       <Modal visible={open} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => (asking ? setAsking(null) : close())}>
@@ -300,7 +365,7 @@ export function EmpreButton({
           <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el menú de Empre" onPress={() => close()} style={styles.veil} />
 
           {asking ? (
-            <View accessibilityViewIsModal style={[styles.picker, { bottom: bottom + size + 10 }]}>
+            <View accessibilityViewIsModal style={[styles.picker, inline ? { bottom: bottom + size + 10 } : menuPlace]}>
               <View style={styles.pickerHead}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Volver al menú" onPress={() => setAsking(null)} style={styles.back}>
                   <Ionicons name="chevron-back" size={20} color={colors.ink} />
@@ -353,8 +418,8 @@ export function EmpreButton({
               })}
             </View>
           ) : (
-            <View accessibilityRole="menu" style={[styles.menu, { bottom: bottom + size + 10 }]}>
-              {items.map((it) => (
+            <View accessibilityRole="menu" style={[styles.menu, inline ? { bottom: bottom + size + 10 } : menuPlace, !inline && pos.side === 'left' && { alignItems: 'flex-start' }]}>
+              {(inline || menuAbove ? items : [...items].reverse()).map((it) => (
                 <MenuItem key={it.key} it={it} big={it.key === 'ai' && !entities.length} onPress={() => run(it)} />
               ))}
               {here && here.items.length > 0 ? (
@@ -369,7 +434,7 @@ export function EmpreButton({
           )}
 
           {/* El botón abierto: el logo se vuelve una X en el mismo lugar. */}
-          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el menú de Empre" onPress={() => close()} style={[styles.fab, styles.fabOpen, { bottom, width: size, height: size, borderRadius: size / 2 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cerrar el menú de Empre" onPress={() => close()} style={[styles.fab, styles.fabOpen, inline ? null : sideStyle, { bottom: inline ? bottom : fabBottom, width: size, height: size, borderRadius: size / 2 }]}>
             <Ionicons name="close" size={26} color="#FFFFFF" />
           </Pressable>
         </Animated.View>
@@ -399,6 +464,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabOpen: { shadowOpacity: 0.22 },
+  // El sitio del botón que flota: se arrastra y se pega a un lado.
+  fabSpot: { position: 'absolute' },
   // En la barra de una pantalla del negocio: en línea, a la derecha de «Nuevo producto».
   fabInline: {
     alignItems: 'center',
