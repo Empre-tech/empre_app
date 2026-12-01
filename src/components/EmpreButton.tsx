@@ -393,7 +393,7 @@ export function EmpreButton({
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.talkTitle}>Habla con Empre AI</Text>
           <Text style={styles.talkSub} numberOfLines={1}>
-            Venta, gasto, inventario, pedido
+            Anota o pregunta: ventas, gastos, inventario, pedidos
           </Text>
         </View>
         {talk.locked ? <ProTag /> : <Ionicons name="mic-outline" size={20} color={colors.ink} />}
