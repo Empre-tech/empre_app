@@ -108,8 +108,10 @@ export default function NewBusinessScreen() {
         <View style={{ flex: 1 }} />
         <Button title="Seguir" disabled={!text.trim()} onPress={next} />
         <View style={styles.alt}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/business/new-ai')} style={styles.altBtn}>
-            <Text style={styles.altText}>Prefiero hablarlo con el asistente</Text>
+          {/* Es un chat escrito, no de voz (2026-12-01): «hablarlo» hacía pensar en el micrófono. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Prefiero armarlo por chat, respondiendo preguntas por escrito" onPress={() => router.push('/business/new-ai')} style={[styles.altBtn, styles.altRow]}>
+            <Ionicons name="chatbubbles-outline" size={16} color={colors.muted} />
+            <Text style={styles.altText}>Prefiero armarlo por chat</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setMode('manual')} style={styles.altBtn}>
             <Text style={styles.altText}>Llenarlo paso a paso</Text>
@@ -139,5 +141,6 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13.5, lineHeight: 19, fontFamily: fonts.ui.medium, color: colors.muted },
   alt: { alignItems: 'center' },
   altBtn: { minHeight: 44, justifyContent: 'center' },
+  altRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   altText: { fontSize: 14, fontFamily: fonts.ui.semibold, color: colors.muted },
 });

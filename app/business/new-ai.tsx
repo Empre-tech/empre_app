@@ -134,8 +134,8 @@ export default function AIBusinessAssistantScreen() {
           <Ionicons name="sparkles" size={18} color={colors.brand} />
         </View>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.title}>Asistente de IA</Text>
-          <Text style={styles.subtitle}>Crea tu negocio charlando</Text>
+          <Text style={styles.title}>Chat con Empre AI</Text>
+          <Text style={styles.subtitle}>Responde por escrito y armamos tu negocio</Text>
         </View>
       </View>
 
