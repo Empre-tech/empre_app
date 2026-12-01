@@ -105,7 +105,7 @@ export function ClaimEnvelope({ claim, onOpen }: { claim: Claim; onOpen: () => v
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'space-between', gap: 24, paddingBottom: 12 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 26 },
-  ticket: { width: 300, borderRadius: 20, backgroundColor: colors.surface, overflow: 'hidden', shadowColor: colors.ink, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
+  ticket: { width: '100%', maxWidth: 300, borderRadius: 20, backgroundColor: colors.surface, overflow: 'hidden', shadowColor: colors.ink, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 5 },
   top: { padding: 18, gap: 10, backgroundColor: colors.sand },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: colors.accent },
   tagText: { fontFamily: fonts.ui.extrabold, fontSize: 12.5, color: colors.ink },

@@ -170,7 +170,7 @@ export default function OrderScreen() {
             <View style={styles.addRow}>
               <Pressable accessibilityRole="button" onPress={() => setAnotar({ preset: null })} style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}>
                 <Ionicons name="add" size={22} color="#fff" />
-                <Text style={styles.addText} numberOfLines={1}>
+                <Text style={styles.addText} numberOfLines={2}>
                   Anotar lo que pidió un cliente
                 </Text>
               </Pressable>
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
   addRow: { flexDirection: 'row', gap: 8 },
   addBtn: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.primary, ...softShadow },
-  addText: { ...typeScale.title, flexShrink: 1, color: '#fff' },
+  addText: { ...typeScale.title, flexShrink: 1, color: '#fff', textAlign: 'center' },
   micBtn: { width: 76, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 2, borderColor: colors.brandRef, backgroundColor: colors.surface },
   micLabel: { ...typeScale.label, fontFamily: fonts.ui.semibold, color: colors.ink },
   sendBar: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.financeSoft },

@@ -56,7 +56,7 @@ export function ChatItemCard({ item, mine = false, onPress, onRemove }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 6, paddingRight: spacing.sm, borderRadius: radius.md, minWidth: 220 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 6, paddingRight: spacing.sm, borderRadius: radius.md, minWidth: 180, maxWidth: '100%' },
   cardMine: { backgroundColor: colors.surface },
   cardTheirs: { backgroundColor: colors.well, borderWidth: 1, borderColor: colors.line },
   thumb: { width: 56, height: 56, borderRadius: radius.sm },

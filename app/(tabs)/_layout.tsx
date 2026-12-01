@@ -108,7 +108,8 @@ export default function TabsLayout() {
                     ) : null}
                     {route.name === 'negocios' && inbox.requests > 0 ? <View style={styles.dot} /> : null}
                   </View>
-                  <Text style={[styles.label, focused && styles.labelOn]} numberOfLines={1}>
+                  {/* «Mi negocio» cabe en pantallas angostas y con la letra grande: se encoge un poco antes de cortarse. */}
+                  <Text style={[styles.label, focused && styles.labelOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15}>
                     {meta.label}
                   </Text>
                 </Pressable>
