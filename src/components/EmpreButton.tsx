@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { entitiesApi } from '@/api/endpoints';
 import type { EntityOwnerItem } from '@/api/types';
@@ -201,6 +201,9 @@ export function EmpreButton({
   // El menú sale hacia donde hay espacio: arriba del botón si está abajo, debajo si lo subiste.
   const menuAbove = fabBottom < screenH * 0.55;
   const menuPlace = menuAbove ? { bottom: fabBottom + size + 10 } : { top: screenH - fabBottom + 10 };
+  const menuRoom = Math.max(200, (inline || menuAbove ? screenH - insets.top - 12 - ((inline ? bottom : fabBottom) + size + 10) : fabBottom - insets.bottom - 12 - 10));
+  // Con el menú arriba, lo de anotar (junto al botón) queda a la vista aunque el menú tenga que deslizarse.
+  const menuScroll = useRef<ScrollView>(null);
   const [drag] = useState(() => new Animated.ValueXY());
   const pan = useMemo(
     () =>
@@ -302,8 +305,6 @@ export function EmpreButton({
         // Un rol por lugar (lienzo v113): canjear vive aquí, no en la carta de Perfil.
         { key: 'scan', title: 'Canjear un QR', icon: 'scan-outline', tone: 'plain', go: () => router.push('/business/scan') },
         { key: 'service', title: 'Subir un servicio', icon: 'camera-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/item', params: { entityId: id } }) },
-        // Inventario a un toque (2026-12-01): antes había que ir a Mi negocio, entrar al negocio y luego a Inventario.
-        { key: 'inventory', title: 'Tu inventario', icon: 'cube-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/[id]', params: { id } }) },
         offer,
         ...(FEATURES.agenda
           ? [
@@ -333,6 +334,29 @@ export function EmpreButton({
           : []),
         ask,
       ];
+
+  // Ir directo a cada espacio del negocio (2026-12-01): sin pasar por Mi negocio → el negocio → el espacio.
+  const spaces: Item[] =
+    entities.length && !here
+      ? [
+          { key: 'go-finance', title: 'Finanzas', icon: 'wallet-outline', tone: 'money', forBusiness: (id) => router.push({ pathname: '/business/ledger/[id]', params: { id } }) },
+          { key: 'go-inventory', title: 'Inventario', icon: 'cube-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/products/[id]', params: { id } }) },
+          { key: 'go-orders', title: 'Pedidos', icon: 'bag-handle-outline', tone: 'plain', forBusiness: (id) => router.push({ pathname: '/business/orders/[id]', params: { id } }) },
+          { key: 'go-offers', title: 'Ofertas', icon: 'pricetag-outline', tone: 'offer', forBusiness: (id) => router.push({ pathname: '/business/offers', params: { entityId: id } }) },
+        ]
+      : [];
+  const spacesRow = spaces.length ? (
+    <View accessibilityRole="menu" accessibilityLabel="Ir a" style={styles.spaces}>
+      {spaces.map((it) => (
+        <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={`Ir a ${it.title}`} onPress={() => run(it)} style={({ pressed }) => [styles.space, pressed && styles.pressed]}>
+          <ItemIcon icon={it.icon} tone={it.tone} />
+          <Text style={styles.spaceText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {it.title}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
 
   // El último negocio que usaste va primero y se marca como sugerido.
   const ordered: EntityOwnerItem[] = [...entities].sort((a, b) => Number(b.id === lastId) - Number(a.id === lastId));
@@ -418,10 +442,15 @@ export function EmpreButton({
               })}
             </View>
           ) : (
-            <View accessibilityRole="menu" style={[styles.menu, inline ? { bottom: bottom + size + 10 } : menuPlace, !inline && pos.side === 'left' && { alignItems: 'flex-start' }]}>
+            <View accessibilityRole="menu" style={[styles.menuBox, inline ? { bottom: bottom + size + 10 } : menuPlace, { maxHeight: menuRoom }]}>
+              {/* En pantallas bajitas el menú se desliza en vez de salirse por arriba. */}
+              <ScrollView ref={menuScroll} onContentSizeChange={() => (inline || menuAbove ? menuScroll.current?.scrollToEnd({ animated: false }) : undefined)} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.menuList, !inline && pos.side === 'left' && { alignItems: 'flex-start' }]}>
+              {/* Los accesos, siempre del lado lejano al botón; lo de anotar, junto al pulgar. */}
+              {inline || menuAbove ? spacesRow : null}
               {(inline || menuAbove ? items : [...items].reverse()).map((it) => (
                 <MenuItem key={it.key} it={it} big={it.key === 'ai' && !entities.length} onPress={() => run(it)} />
               ))}
+              {!inline && !menuAbove ? spacesRow : null}
               {here && here.items.length > 0 ? (
                 <>
                   <Text style={styles.hereLabel}>{here.label}</Text>
@@ -430,6 +459,7 @@ export function EmpreButton({
                   ))}
                 </>
               ) : null}
+              </ScrollView>
             </View>
           )}
 
@@ -464,6 +494,9 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   fabOpen: { shadowOpacity: 0.22 },
+  spaces: { alignSelf: 'stretch', flexDirection: 'row', gap: 4, padding: 6, marginBottom: 4, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, shadowColor: colors.ink, shadowOpacity: 0.12, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  space: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 16 },
+  spaceText: { fontSize: 12.5, fontFamily: fonts.ui.semibold, color: colors.ink },
   // El sitio del botón que flota: se arrastra y se pega a un lado.
   fabSpot: { position: 'absolute' },
   // En la barra de una pantalla del negocio: en línea, a la derecha de «Nuevo producto».
@@ -495,7 +528,8 @@ const styles = StyleSheet.create({
   // Velo blanco al 88 % (usuario, 2026-11-17; tablero «Base y Empre Pro»): lo de atrás se desvanece y no compite con
   // el menú, que se lee solo. Entra con el mismo fundido del menú.
   veil: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(255,255,255,0.88)' },
-  menu: { position: 'absolute', right: SIDE, left: SIDE, alignItems: 'flex-end', gap: 8 },
+  menuBox: { position: 'absolute', right: SIDE, left: SIDE },
+  menuList: { alignItems: 'flex-end', gap: 8, paddingVertical: 6 },
   itemBody: { flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   // Lo de Pro en Base: sobre arena clara, sin sombra que lo haga parecer activo.
   itemLocked: { backgroundColor: colors.well, shadowOpacity: 0.06, elevation: 1 },
