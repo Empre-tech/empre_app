@@ -368,7 +368,7 @@ export function EmpreButton({
       <View style={it.locked ? { opacity: LOCKED_OPACITY } : undefined}>
         <ItemIcon icon={it.icon} tone={it.tone} />
       </View>
-      <Text style={[styles.tileText, it.locked && { opacity: LOCKED_OPACITY }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+      <Text style={[styles.tileText, it.locked && { opacity: LOCKED_OPACITY }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {it.title}
       </Text>
       {it.locked ? (
@@ -393,7 +393,7 @@ export function EmpreButton({
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.talkTitle}>Habla con Empre AI</Text>
           <Text style={styles.talkSub} numberOfLines={1}>
-            Di una venta, un gasto, lo que llegó o un pedido
+            Venta, gasto, inventario, pedido
           </Text>
         </View>
         {talk.locked ? <ProTag /> : <Ionicons name="mic-outline" size={20} color={colors.ink} />}
