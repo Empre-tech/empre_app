@@ -2,7 +2,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useSyncExternalStore } from 'react';
 
 /**
- * Lo que el dueño cuenta al empezar en Empre Finance: la caja de hoy, lo que se debía de antes y lo que paga cada mes.
+ * Lo que el dueño cuenta al empezar en Empre Finance: la caja de hoy y lo que paga cada mes. (2026-12-02: ya no hay
+ * deudas «de antes»; lo que se debe sale de las ventas fiadas. `debts` queda en el tipo solo para leer archivos viejos.)
  * Vive en este teléfono: son notas suyas, no ventas ni gastos, y no entran en lo que calcula el servidor.
  */
 export interface OpeningDebt {
@@ -52,17 +53,6 @@ export function saveFinanceSetup(entityId: string, patch: Partial<FinanceSetup>)
   const next = { ...byEntity, [entityId]: { ...EMPTY, ...byEntity[entityId], ...patch } };
   publish(next);
   if (FileSystem.documentDirectory) void FileSystem.writeAsStringAsync(FILE, JSON.stringify(next)).catch(() => undefined);
-}
-
-export function addOpeningDebt(entityId: string, debt: Omit<OpeningDebt, 'id' | 'at'>) {
-  const cur = byEntity[entityId] ?? EMPTY;
-  saveFinanceSetup(entityId, { debts: [...cur.debts, { ...debt, id: `local:${Date.now()}`, at: new Date().toISOString() }] });
-}
-
-/** Baja lo que se debe; si queda en cero, la nota desaparece. */
-export function reduceOpeningDebt(entityId: string, id: string, paid: number) {
-  const cur = byEntity[entityId] ?? EMPTY;
-  saveFinanceSetup(entityId, { debts: cur.debts.map((d) => (d.id === id ? { ...d, amount: d.amount - paid } : d)).filter((d) => d.amount > 0) });
 }
 
 function subscribe(l: () => void) {
