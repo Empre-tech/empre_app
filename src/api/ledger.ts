@@ -635,9 +635,6 @@ export const ledgerApi = {
     request<Party>(`${base(entityId)}/parties/${partyId}`, { method: 'PATCH', body: input }),
   payments: async (entityId: string, partyId: string) =>
     (await request<{ payments: DebtPayment[] | null }>(`${base(entityId)}/parties/${partyId}/payments`)).payments ?? [],
-  /** Una deuda de antes de Empre (2026-12-02): va al cliente o proveedor del mismo nombre, o lo crea. */
-  addOpeningDebt: (entityId: string, input: { client_id: string; kind: PartyKind; name: string; phone?: string; amount: number }) =>
-    request<PartyBalance>(`${base(entityId)}/opening-debts`, { method: 'POST', body: input }),
   createPayment: (entityId: string, input: PaymentInput) =>
     request<DebtPayment>(`${base(entityId)}/payments`, { method: 'POST', body: input }),
 

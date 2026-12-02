@@ -18,7 +18,7 @@ import { useEntityPlan } from '@/lib/useProPlan';
 import { useGoPro } from '@/components/pro/useGoPro';
 import { addDays, atHour, dayReadings, expectedToday, hourBars, hourCO, hourLabel, leftOf, moneyIn, moneyOut, monthlyGap, presetRange, rangeTitle, showHours, todayCO, todayTitle, WEEK_NAMES, weekdayIndex, type DateRange, type DaySale, type Preset } from '@/lib/finance';
 import { categoryLabel, formatPesos, pendingCredit, pendingTotals, salePayText } from '@/lib/ledger';
-import { syncOpeningDebts, useFinanceSetup } from '@/ledger/financeSetup';
+import { useFinanceSetup } from '@/ledger/financeSetup';
 import { useParkedSales } from '@/ledger/parkedSales';
 import { discardLedgerItem, flushLedger, retryLedgerItem, useLedgerOutbox } from '@/ledger/ledgerStore';
 import { FEATURES } from '@/config';
@@ -96,10 +96,6 @@ export default function LedgerHome() {
   });
   const agenda = useQuery({ queryKey: ['agenda', entityId, today, 'finance'], queryFn: () => agendaApi.agenda(entityId, startCO(today), startCO(addDays(today, 1))), enabled: Boolean(entityId), staleTime: 60_000 });
   const setup = useFinanceSetup(entityId);
-  // Las deudas de antes que quedaron en el teléfono suben al servidor (2026-12-02).
-  useEffect(() => {
-    if (entityId) void syncOpeningDebts(entityId);
-  }, [entityId]);
   const insights = useQuery({ queryKey: ['ledger', entityId, 'insights'], queryFn: () => ledgerApi.insights(entityId), enabled: Boolean(entityId), staleTime: 60_000 });
   const inventory = useQuery({ queryKey: ['ledger', entityId, 'inventory'], queryFn: () => ledgerApi.inventory(entityId), enabled: Boolean(entityId), staleTime: 60_000 });
   const quick = inventory.data?.quick_sale === true;

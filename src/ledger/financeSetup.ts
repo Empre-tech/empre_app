@@ -1,12 +1,9 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useSyncExternalStore } from 'react';
-import { ledgerApi } from '@/api/ledger';
-import { newClientId } from '@/lib/ledger';
 
 /**
  * Lo que el dueño cuenta al empezar en Empre Finance: la caja de hoy, lo que se debía de antes y lo que paga cada mes.
- * Vive en este teléfono. Las deudas de antes (2026-12-02) solo esperan aquí hasta que haya señal: se mandan al servidor
- * (POST opening-debts) y salen de este archivo, para que su pago cuente como plata que entró.
+ * Vive en este teléfono: son notas suyas, no ventas ni gastos, y no entran en lo que calcula el servidor.
  */
 export interface OpeningDebt {
   id: string;
@@ -15,8 +12,6 @@ export interface OpeningDebt {
   amount: number;
   phone: string;
   at: string;
-  /** Identificador para mandarla al servidor sin duplicarla. */
-  cid?: string;
 }
 
 export interface FinanceSetup {
@@ -61,40 +56,7 @@ export function saveFinanceSetup(entityId: string, patch: Partial<FinanceSetup>)
 
 export function addOpeningDebt(entityId: string, debt: Omit<OpeningDebt, 'id' | 'at'>) {
   const cur = byEntity[entityId] ?? EMPTY;
-  saveFinanceSetup(entityId, { debts: [...cur.debts, { ...debt, id: `local:${Date.now()}`, at: new Date().toISOString(), cid: newClientId() }] });
-  return syncOpeningDebts(entityId);
-}
-
-const syncing = new Map<string, Promise<Record<string, string>>>();
-
-/**
- * Manda al servidor las deudas de antes que siguen en el teléfono. Devuelve, por id local, el id del cliente o
- * proveedor en el servidor. Lo que falla (sin señal) se queda para la próxima vez.
- */
-export function syncOpeningDebts(entityId: string): Promise<Record<string, string>> {
-  const running = syncing.get(entityId);
-  if (running) return running;
-  const job = (async () => {
-    await load();
-    const done: Record<string, string> = {};
-    const pending = (byEntity[entityId] ?? EMPTY).debts;
-    if (pending.length === 0) return done;
-    // Primero el identificador, guardado, para que un reintento no la sume dos veces.
-    if (pending.some((d) => !d.cid)) saveFinanceSetup(entityId, { debts: pending.map((d) => (d.cid ? d : { ...d, cid: newClientId() })) });
-    for (const d of (byEntity[entityId] ?? EMPTY).debts) {
-      try {
-        const p = await ledgerApi.addOpeningDebt(entityId, { client_id: d.cid!, kind: d.kind, name: d.name, phone: d.phone || undefined, amount: d.amount });
-        done[d.id] = p.id;
-        const cur = byEntity[entityId] ?? EMPTY;
-        saveFinanceSetup(entityId, { debts: cur.debts.filter((x) => x.id !== d.id) });
-      } catch {
-        // Sin señal o error: queda en el teléfono y se intenta luego.
-      }
-    }
-    return done;
-  })().finally(() => syncing.delete(entityId));
-  syncing.set(entityId, job);
-  return job;
+  saveFinanceSetup(entityId, { debts: [...cur.debts, { ...debt, id: `local:${Date.now()}`, at: new Date().toISOString() }] });
 }
 
 /** Baja lo que se debe; si queda en cero, la nota desaparece. */
