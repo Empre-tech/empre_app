@@ -1,6 +1,6 @@
 import { Ionicons } from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useMemo } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { EmpreAICard, ShareRow, StatusCap, SystemGroup, SystemRow, SystemSection
 import { cuentasReadings } from '@/lib/empreAI';
 import { agingRows } from '@/lib/finance';
 import { formatPesos, newClientId, type PayMethod, METHOD_LABEL } from '@/lib/ledger';
+import { addOpeningDebt, reduceOpeningDebt, useFinanceSetup } from '@/ledger/financeSetup';
 import { queuePayment } from '@/ledger/ledgerStore';
 import { initials } from '@/lib/text';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
@@ -49,6 +50,7 @@ async function sendReminder(p: PartyBalance, message: string) {
   await Share.share({ message });
 }
 
+const isLocal = (p: PartyBalance) => p.id.startsWith('local:');
 const READING_ICON = { first: 'person-outline', cover: 'wallet-outline' } as const;
 
 /** Cuentas: quién te debe y a quién le debes, cuánto llevan y qué cobrar primero. */
@@ -59,6 +61,7 @@ export default function CuentasScreen() {
   const qc = useQueryClient();
   const [kind, setKind] = useState<PartyKind>('customer');
   const [paying, setPaying] = useState<PartyBalance | null>(null);
+  const [adding, setAdding] = useState<PartyKind | null>(null);
   const [reminding, setReminding] = useState<PartyBalance | null>(null);
   const [ruleNote, setRuleNote] = useState<string | null>(null);
   const [tone, setTone] = useState<Tone>('amable');
@@ -70,16 +73,14 @@ export default function CuentasScreen() {
     const t = setTimeout(() => setFlash(''), 6000);
     return () => clearTimeout(t);
   }, [flash]);
-  const router = useRouter();
-  // Lo que se debe sale solo de las ventas fiadas y las compras a crédito (2026-12-02: sin deudas «de antes»).
-  const goFiado = () => router.push({ pathname: '/business/ledger/sale/[id]', params: { id: entityId } });
-  const goCredit = () => router.push({ pathname: '/business/ledger/expense/[id]', params: { id: entityId } });
+  const setup = useFinanceSetup(entityId);
 
   const customers = useQuery({ queryKey: ['ledger', entityId, 'parties', 'customer', 'owing'], queryFn: () => ledgerApi.parties(entityId, { kind: 'customer', owing: '1' }), enabled: Boolean(entityId) });
   const suppliers = useQuery({ queryKey: ['ledger', entityId, 'parties', 'supplier', 'owing'], queryFn: () => ledgerApi.parties(entityId, { kind: 'supplier', owing: '1' }), enabled: Boolean(entityId) });
-  const byOldest = (list: PartyBalance[] | undefined) => [...(list ?? [])].sort((a, b) => (a.oldest_at ?? '9').localeCompare(b.oldest_at ?? '9'));
-  const owedToYou = useMemo(() => byOldest(customers.data), [customers.data]);
-  const youOwe = useMemo(() => byOldest(suppliers.data), [suppliers.data]);
+  const merged = (server: PartyBalance[] | undefined, k: PartyKind) =>
+    [...(server ?? []), ...setup.debts.filter((d) => d.kind === k).map((d) => ({ id: d.id, kind: k, name: d.name, phone: d.phone, balance: d.amount, oldest_at: d.at, undated: true }) as PartyBalance)].sort((a, b) => (a.oldest_at ?? '9').localeCompare(b.oldest_at ?? '9'));
+  const owedToYou = useMemo(() => merged(customers.data, 'customer'), [customers.data, setup.debts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const youOwe = useMemo(() => merged(suppliers.data, 'supplier'), [suppliers.data, setup.debts]); // eslint-disable-line react-hooks/exhaustive-deps
   const isCustomer = kind === 'customer';
   const rows = isCustomer ? owedToYou : youOwe;
   const owedTotal = owedToYou.reduce((s, p) => s + p.balance, 0);
@@ -112,12 +113,12 @@ export default function CuentasScreen() {
           <EmptyState icon="cloud-offline-outline" title="No pudimos cargar tus cuentas" body="Revisa tu conexión e inténtalo de nuevo." action={{ title: 'Reintentar', onPress: reload }} />
         ) : nothing ? (
           <Stage step={0}>
-            <EmpreAICard title="Aquí llega lo fiado">
-              <Text style={styles.plain}>Cuando vendes fiado o compras a crédito, queda aquí solo. Cuando te paguen (o pagues), lo marcas y suma en lo que entró.</Text>
+            <EmpreAICard title="Empieza con lo que ya existe">
+              <Text style={styles.plain}>Si alguien te debe de antes de usar Empre, anótalo. Así no se te olvida ni se mezcla con lo nuevo.</Text>
             </EmpreAICard>
             <SystemGroup>
-              <SystemRow first icon="add-outline" title="Anotar una venta fiada" sub="En la venta, elige «Fiado» y a quién" onPress={goFiado} />
-              <SystemRow icon="car-outline" title="Anotar una compra a crédito" sub="En el gasto, elige «A crédito» y el proveedor" onPress={goCredit} />
+              <SystemRow first icon="add-outline" title="Anotar a alguien que te debe" sub="Un nombre y cuánto" onPress={() => setAdding('customer')} />
+              <SystemRow icon="car-outline" title="Anotar a quién le debes" sub="Un proveedor y cuánto" onPress={() => setAdding('supplier')} />
             </SystemGroup>
           </Stage>
         ) : (
@@ -161,7 +162,7 @@ export default function CuentasScreen() {
                 {rows.length === 0 ? <Text style={styles.none}>{isCustomer ? 'Nadie te debe nada.' : 'No le debes a ningún proveedor.'}</Text> : null}
                 {rows.map((item, index) => {
                   const days = daysSince(item.oldest_at);
-                  const when = reminded.includes(item.id) ? 'Le recordaste hoy por WhatsApp' : days === null ? '' : days === 0 ? 'Desde hoy' : `Hace ${days} ${days === 1 ? 'día' : 'días'}`;
+                  const when = isLocal(item) ? 'Anotado por ti, de antes de Empre' : reminded.includes(item.id) ? 'Le recordaste hoy por WhatsApp' : days === null ? '' : days === 0 ? 'Desde hoy' : `Hace ${days} ${days === 1 ? 'día' : 'días'}`;
                   return (
                     <View key={item.id} style={[styles.party, index > 0 && styles.partyLine]}>
                       <View style={styles.partyHead}>
@@ -213,7 +214,7 @@ export default function CuentasScreen() {
 
             <Stage step={4}>
               <SystemGroup>
-                <SystemRow first icon="add-outline" title={isCustomer ? 'Anotar una venta fiada' : 'Anotar una compra a crédito'} sub={isCustomer ? 'En la venta, elige «Fiado» y a quién' : 'En el gasto, elige «A crédito» y el proveedor'} onPress={isCustomer ? goFiado : goCredit} />
+                <SystemRow first icon="add-outline" title={isCustomer ? 'Anotar a alguien que te debe' : 'Anotar a quién le debes'} sub="De antes de usar Empre. Las ventas fiadas llegan solas" onPress={() => setAdding(kind)} />
               </SystemGroup>
             </Stage>
           </>
@@ -238,8 +239,13 @@ export default function CuentasScreen() {
           const first = paying.name.split(/\s+/)[0];
           const all = amount >= paying.balance;
           const said = all ? `✓ ${first} te pagó ${formatPesos(amount)}. Ya no te debe.` : `✓ ${first} abonó ${formatPesos(amount)}. Le quedan ${formatPesos(paying.balance - amount)}.`;
-          queuePayment(entityId, { client_id: newClientId(), party_id: paying.id, amount, method });
-          setFlash(`${said} Suma en «Te entró» de hoy · ${METHOD_LABEL[method]}`);
+          if (isLocal(paying)) {
+            reduceOpeningDebt(entityId, paying.id, amount);
+            setFlash(`${said} No suma como venta de hoy porque era una deuda vieja.`);
+          } else {
+            queuePayment(entityId, { client_id: newClientId(), party_id: paying.id, amount, method });
+            setFlash(`${said} · ${METHOD_LABEL[method]}`);
+          }
           setPaying(null);
           // El saldo se actualiza cuando el abono llega al servidor (la cola invalida esta consulta).
           void qc.invalidateQueries({ queryKey: ['ledger', entityId, 'parties'] });
@@ -284,6 +290,16 @@ export default function CuentasScreen() {
           </View>
         </KeyboardSheet>
       </Modal>
+      <NoteSheet
+        key={adding ?? 'closed'}
+        kind={adding}
+        onClose={() => setAdding(null)}
+        onSave={(k, name, amount, phone) => {
+          addOpeningDebt(entityId, { kind: k, name, amount, phone });
+          setKind(k);
+          setAdding(null);
+        }}
+      />
     </View>
   );
 }
@@ -325,6 +341,30 @@ function PaySheet({ party, onClose, onSave }: { party: PartyBalance | null; onCl
     </Modal>
   );
 }
+
+/** Una deuda de antes de usar Empre: es una nota en este teléfono, no una venta. */
+function NoteSheet({ kind, onClose, onSave }: { kind: PartyKind | null; onClose: () => void; onSave: (kind: PartyKind, name: string, amount: number, phone: string) => void }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [amount, setAmount] = useState(0);
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={Boolean(kind)} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardSheet style={styles.backdrop}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Cerrar" />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <Text style={styles.sheetTitle}>{kind === 'customer' ? '¿Quién te debe?' : '¿A quién le debes?'}</Text>
+          <TextInput value={name} onChangeText={setName} placeholder="Nombre" placeholderTextColor={colors.placeholder} style={styles.input} autoFocus autoCapitalize="words" maxLength={80} accessibilityLabel="Nombre" />
+          <AmountField value={amount} onChange={setAmount} />
+          {kind === 'customer' ? <TextInput value={phone} onChangeText={setPhone} placeholder="Celular, para recordarle (opcional)" placeholderTextColor={colors.placeholder} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular" /> : null}
+          <Button title="Guardar" disabled={!name.trim() || amount <= 0} onPress={() => kind && onSave(kind, name.trim(), amount, phone.trim())} />
+          <Text style={styles.sheetMeta}>Se guarda en este teléfono y no suma en tus ventas.</Text>
+        </View>
+      </KeyboardSheet>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, gap: 24 },
   plain: { fontSize: 14.5, lineHeight: 20, fontFamily: fonts.ui.semibold, color: colors.muted },

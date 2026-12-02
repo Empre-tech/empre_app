@@ -4,16 +4,17 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AmountField } from '@/components/ledger/parts';
 import { StatusCap, SystemGroup, SystemHead, SystemRow } from '@/components/system/parts';
-import { saveFinanceSetup } from '@/ledger/financeSetup';
+import { addOpeningDebt, saveFinanceSetup } from '@/ledger/financeSetup';
 import { formatPesos } from '@/lib/ledger';
 import { colors, fonts, softShadow } from '@/theme';
 
 const QUESTIONS = [
   { title: '¿Cuánto hay hoy en tu caja?', why: 'Para saber si cuadra al cerrar.' },
+  { title: '¿Alguien te debe de antes?', why: 'No se mezcla con lo que venga después.' },
   { title: '¿Qué pagas cada mes?', why: 'Arriendo, nómina, servicios. Para decirte cuánto necesitas cubrir.' },
 ];
 
-/** Para empezar: dos preguntas opcionales (2026-12-02: sin «¿alguien te debe de antes?»; lo fiado llega de las ventas). Lo que se salta no aparece luego como contestado. */
+/** Para empezar: tres preguntas opcionales. Lo que se salta no aparece luego como contestado. */
 export default function ArranqueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const entityId = id ?? '';
@@ -21,18 +22,23 @@ export default function ArranqueScreen() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [cash, setCash] = useState<number | null>(null);
+  const [debtName, setDebtName] = useState('');
+  const [debtAmount, setDebtAmount] = useState(0);
   const [monthly, setMonthly] = useState<number | null>(null);
-  const [known, setKnown] = useState<{ title: string; sub: string; icon: 'cash-outline' | 'calendar-outline' }[]>([]);
+  const [known, setKnown] = useState<{ title: string; sub: string; icon: 'cash-outline' | 'person-outline' | 'calendar-outline' }[]>([]);
   const done = step >= QUESTIONS.length;
   const q = QUESTIONS[Math.min(step, QUESTIONS.length - 1)];
-  const valid = step === 0 ? cash !== null && cash > 0 : monthly !== null && monthly > 0;
+  const valid = step === 0 ? cash !== null && cash > 0 : step === 1 ? debtName.trim().length > 0 && debtAmount > 0 : monthly !== null && monthly > 0;
 
   const finish = () => saveFinanceSetup(entityId, { done: true });
   const next = () => {
     if (step === 0 && cash) {
       saveFinanceSetup(entityId, { cash });
       setKnown((k) => [...k, { title: `En caja: ${formatPesos(cash)}`, sub: 'Lo usamos para cerrar la caja', icon: 'cash-outline' }]);
-    } else if (step === 1 && monthly) {
+    } else if (step === 1) {
+      addOpeningDebt(entityId, { kind: 'customer', name: debtName.trim(), amount: debtAmount, phone: '' });
+      setKnown((k) => [...k, { title: `${debtName.trim()} te debe ${formatPesos(debtAmount)}`, sub: 'Queda en Cuentas', icon: 'person-outline' }]);
+    } else if (step === 2 && monthly) {
       saveFinanceSetup(entityId, { monthly });
       setKnown((k) => [...k, { title: `Cada mes pagas ${formatPesos(monthly)}`, sub: 'Te diremos cuánto te falta cubrir', icon: 'calendar-outline' }]);
     }
@@ -62,7 +68,8 @@ export default function ArranqueScreen() {
             </Text>
             <Text style={styles.why}>{q.why}</Text>
             <View style={styles.field}>
-              {step === 0 ? <AmountField value={cash ?? 0} onChange={setCash} autoFocus /> : <AmountField value={monthly ?? 0} onChange={setMonthly} autoFocus />}
+              {step === 1 ? <TextInput value={debtName} onChangeText={setDebtName} placeholder="Quién" placeholderTextColor={colors.placeholder} autoCapitalize="words" maxLength={80} accessibilityLabel="Quién te debe" style={styles.input} /> : null}
+              {step === 0 ? <AmountField value={cash ?? 0} onChange={setCash} autoFocus /> : step === 1 ? <AmountField value={debtAmount} onChange={setDebtAmount} /> : <AmountField value={monthly ?? 0} onChange={setMonthly} autoFocus />}
             </View>
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !valid }} disabled={!valid} onPress={next} style={[styles.red, !valid && styles.redOff]}>
               <Text style={styles.redText}>Seguir</Text>

@@ -158,8 +158,10 @@ export default function LedgerHome() {
     ...stockAlerts.slice(0, 2).map((a) => ({ key: `${a.kind}-${a.ref ?? a.title}`, icon: 'cube-outline' as const, title: a.title, sub: a.body, alert: true, onPress: () => goAnalytics('inventory') })),
   ].slice(0, 3);
 
-  const owedAll = sum?.receivable ?? 0;
-  const oweAll = sum?.payable ?? 0;
+  const localOwed = setup.debts.filter((d) => d.kind === 'customer').reduce((s, d) => s + d.amount, 0);
+  const localOwe = setup.debts.filter((d) => d.kind === 'supplier').reduce((s, d) => s + d.amount, 0);
+  const owedAll = (sum?.receivable ?? 0) + localOwed;
+  const oweAll = (sum?.payable ?? 0) + localOwe;
   const accountsSub = owedAll > 0 || oweAll > 0 ? [owedAll > 0 ? `Te deben ${formatPesos(owedAll)}` : null, oweAll > 0 ? `Debes ${formatPesos(oweAll)}` : null].filter(Boolean).join(' · ') : null;
   const w = week.data;
   const hasHistory = Boolean(w) && w!.current.sales_count + w!.previous.sales_count > 0;

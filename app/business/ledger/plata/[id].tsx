@@ -259,9 +259,11 @@ function FirstDays({ entityId }: { entityId: string }) {
   const agenda = useQuery({ queryKey: ['agenda', entityId, today, 'finance'], queryFn: () => agendaApi.agenda(entityId, startCO(today), startCO(addDays(today, 1))), enabled: Boolean(entityId), staleTime: 60_000 });
   const items = useQuery({ queryKey: ['ledger', entityId, 'items'], queryFn: () => ledgerApi.items(entityId), enabled: Boolean(entityId), staleTime: 60_000 });
   const expected = expectedToday(agenda.data ?? [], items.data ?? []);
+  const owed = setup.debts.filter((d) => d.kind === 'customer').reduce((s, d) => s + d.amount, 0);
   const facts: [string, string][] = [
     ...(expected.total > 0 ? ([['Hoy esperas', formatPesos(expected.total)]] as [string, string][]) : []),
     ...(setup.monthly ? ([['Gastos del mes', formatPesos(setup.monthly)]] as [string, string][]) : []),
+    ...(owed > 0 ? ([['Te deben', formatPesos(owed)]] as [string, string][]) : []),
   ];
   const goSale = () => router.push({ pathname: '/business/ledger/sale/[id]', params: { id: entityId } });
   return (
