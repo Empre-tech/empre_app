@@ -246,14 +246,16 @@ export default function CuentasScreen() {
           const first = paying.name.split(/\s+/)[0];
           const all = amount >= paying.balance;
           const said = all ? `✓ ${first} te pagó ${formatPesos(amount)}. Ya no te debe.` : `✓ ${first} abonó ${formatPesos(amount)}. Le quedan ${formatPesos(paying.balance - amount)}.`;
-          // Una deuda de antes que aún no llegó al servidor se manda primero; así su pago cuenta como plata que entró.
+          // Una deuda de antes que aún no llegó al servidor se manda primero, para que el saldo quede en un solo lugar.
+          // Lo pagado de una deuda de antes de Empre no suma en «Te entró» (usuario, 2026-12-02): no es plata de hoy.
+          const old = isLocal(paying) || Boolean(paying.undated);
           const partyId = isLocal(paying) ? (await syncOpeningDebts(entityId))[paying.id] : paying.id;
           if (partyId) {
             queuePayment(entityId, { client_id: newClientId(), party_id: partyId, amount, method });
-            setFlash(`${said} Suma en «Te entró» de hoy · ${METHOD_LABEL[method]}`);
+            setFlash(old ? `${said} Era de antes de Empre: no suma en «Te entró».` : `${said} Suma en «Te entró» de hoy · ${METHOD_LABEL[method]}`);
           } else {
             reduceOpeningDebt(entityId, paying.id, amount);
-            setFlash(`${said} Sin conexión: se anotó en el teléfono y no suma en «Te entró».`);
+            setFlash(`${said} Era de antes de Empre: no suma en «Te entró».`);
           }
           setPaying(null);
           // El saldo se actualiza cuando el abono llega al servidor (la cola invalida esta consulta).
