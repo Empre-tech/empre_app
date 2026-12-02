@@ -66,6 +66,12 @@ export function saleLabel(s: Sale): string {
 const live = <T extends { status: string }>(list: T[]) => list.filter((x) => x.status !== 'voided');
 
 /** «Te quedó hoy» de un negocio: la cuenta, la venta más grande, los gastos más grandes y lo que no cuenta. */
+/** El resultado de la cuenta: «= te quedó $X» en verde, o «= salió $X más de lo que entró» en tinta (nunca una pérdida en verde). */
+function result(left: number, start = false): EqPart[] {
+  if (left < 0) return [{ t: start ? 'Salió ' : ' = salió ' }, { t: formatPesos(Math.abs(left)), bold: true }, { t: ' más de lo que entró' }];
+  return [{ t: start ? 'Te quedó ' : ' = te quedó ' }, { t: formatPesos(left), bold: true, result: true }];
+}
+
 export function keptPreview(name: string, k: Kept, sales: Sale[] | undefined, expenses: Expense[] | undefined, time: string): Preview {
   const s = sales ? live(sales) : undefined;
   const e = expenses ? live(expenses) : undefined;
@@ -90,7 +96,7 @@ export function keptPreview(name: string, k: Kept, sales: Sale[] | undefined, ex
   return {
     title: 'Así sale',
     sub: `${name} · hoy`,
-    equation: [{ t: 'Entró ' }, { t: formatPesos(k.entered), bold: true }, { t: ' − salió ' }, { t: formatPesos(k.out), bold: true }, { t: ' = te quedó ' }, { t: formatPesos(k.left), bold: true, result: true }],
+    equation: [{ t: 'Entró ' }, { t: formatPesos(k.entered), bold: true }, { t: ' − salió ' }, { t: formatPesos(k.out), bold: true }, ...result(k.left)],
     rows,
     warning: k.out === 0 && k.entered > 0 ? 'No anotaste gastos hoy: «te quedó» es todo lo que entró. Si tuviste gastos, la cifra baja.' : undefined,
     note: `Lo anotado hasta las ${time}.${k.credit > 0 ? ` No cuenta lo fiado (${formatPesos(k.credit)}): entra cuando te paguen.` : ''}`,
@@ -106,7 +112,7 @@ export function totalPreview(list: { id: string; name: string; kept: Kept | null
   return {
     title: 'Así sale',
     sub: `Tus ${list.length} negocios · hoy`,
-    equation: withFacts.length > 1 ? [...terms, { t: ' = te quedó ' }, { t: formatPesos(total), bold: true, result: true }] : [{ t: 'Te quedó ' }, { t: formatPesos(total), bold: true, result: true }],
+    equation: withFacts.length > 1 ? [...terms, ...result(total)] : result(total, true),
     rows: list.map((x) =>
       hasFacts(x.kept)
         ? { key: x.id, title: x.name, sub: `Entró ${formatPesos(x.kept.entered)} · ${x.kept.out > 0 ? `salió ${formatPesos(x.kept.out)}` : 'sin gastos anotados'}`, value: formatPesos(x.kept.left) }

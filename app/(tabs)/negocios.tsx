@@ -113,8 +113,8 @@ export default function BusinessesScreen() {
       {/* Con varios: lo que te quedó entre todos. Con uno, la carta ya lo dice */}
       {entities.length > 1 && anyFacts ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Te quedó hoy entre tus ${entities.length} negocios: ${formatPesos(allLeft)}. Ver así sale`} onPress={() => setPeek({ kind: 'total' })} style={styles.totalRow}>
-          <Text style={styles.totalValue}>{formatPesos(allLeft)}</Text>
-          <Text style={styles.totalLabel}>{`te quedó hoy entre los ${entities.length}`}</Text>
+          <Text style={[styles.totalValue, allLeft < 0 && styles.lost]}>{formatPesos(Math.abs(allLeft))}</Text>
+          <Text style={styles.totalLabel}>{allLeft < 0 ? `salió más de lo que entró hoy entre los ${entities.length}` : `te quedó hoy entre los ${entities.length}`}</Text>
         </Pressable>
       ) : null}
       {mine.isLoading ? (
@@ -136,7 +136,7 @@ export default function BusinessesScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${entity.name}. Toca para trabajar en él`}
                   onPress={() => pick(entity.id)}
-                  style={[styles.closed, { backgroundColor: i % 2 ? colors.glowTop : colors.selectedSoft }, i === 1 ? styles.closedFirst : styles.closedNext, i < ordered.length - 1 && styles.closedCovered]}
+                  style={[styles.closed, { backgroundColor: i % 2 ? colors.well : colors.selectedSoft }, i === 1 ? styles.closedFirst : styles.closedNext, i < ordered.length - 1 && styles.closedCovered]}
                 >
                   <View style={styles.bizHead}>
                     <BizLogo uri={entity.profile_url} name={entity.name} size={36} />
@@ -151,7 +151,7 @@ export default function BusinessesScreen() {
                     {/* Sin hechos, sin cifra: nunca un $0 */}
                     {hasFacts(k) ? (
                       <Pressable accessibilityRole="button" accessibilityLabel={`${entity.name}: te quedó hoy ${formatPesos(k.left)}. Ver así sale`} onPress={() => setPeek({ kind: 'kept', id: entity.id })} hitSlop={8} style={styles.amountBox}>
-                        <Text style={styles.closedAmount}>{formatPesos(k.left)}</Text>
+                        <Text style={[styles.closedAmount, k.left < 0 && styles.lost]}>{k.left < 0 ? `−${formatPesos(Math.abs(k.left))}` : formatPesos(k.left)}</Text>
                       </Pressable>
                     ) : (
                       <Text style={styles.noFacts}>Sin ventas</Text>
@@ -189,9 +189,9 @@ export default function BusinessesScreen() {
                     onPress={() => setPeek({ kind: 'kept', id: entity.id })}
                     style={styles.kept}
                   >
-                    <Text style={styles.keptValue}>{formatPesos(k.left)}</Text>
+                    <Text style={[styles.keptValue, k.left < 0 && styles.lost]}>{formatPesos(Math.abs(k.left))}</Text>
                     <Text style={styles.keptLine} numberOfLines={1}>
-                      {['te quedó hoy', k.count ? `${k.count} ${k.count === 1 ? 'venta' : 'ventas'}` : null, k.entered ? `entró ${formatPesos(k.entered)}` : null].filter(Boolean).join(' · ')}
+                      {[k.left < 0 ? 'salió más de lo que entró hoy' : 'te quedó hoy', k.count ? `${k.count} ${k.count === 1 ? 'venta' : 'ventas'}` : null, k.entered ? `entró ${formatPesos(k.entered)}` : null].filter(Boolean).join(' · ')}
                     </Text>
                   </Pressable>
                 ) : (
@@ -314,6 +314,8 @@ const styles = StyleSheet.create({
   noFacts: { ...typeScale.body, color: colors.muted },
   kept: { minHeight: 44, paddingTop: 10, justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.line },
   keptValue: { ...typeScale.figure, color: colors.finance },
+  // Una pérdida nunca en verde (revisión 2026-12-02): en tinta y dicha en palabras.
+  lost: { color: colors.ink },
   keptLine: { ...typeScale.body, color: colors.muted },
   bizFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   footReq: { flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8 },
