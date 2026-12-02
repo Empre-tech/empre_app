@@ -128,7 +128,7 @@ function PickerBody({ visible, entityId, forName, choices, selected, onClose, on
             value={query}
             onChangeText={setQuery}
             placeholder={choices.length > 0 ? `Buscar o crear · tienes ${choices.length.toLocaleString('es-CO')}` : 'Escribe el primero, ej. arroz'}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             style={styles.searchInput}
             autoCorrect={false}
             accessibilityLabel="Buscar o crear un insumo"

@@ -187,7 +187,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && styles.chipPressed]}
     >
       {icon ? (
-        <Ionicons name={icon} size={15} color={selected ? colors.selected : colors.ink} />
+        <Ionicons name={icon} size={15} color={selected ? colors.primaryDark : colors.ink} />
       ) : (
         <View style={[styles.chipDot, selected && styles.chipDotOn]} />
       )}
@@ -243,7 +243,7 @@ export function AmountField({ value, onChange, autoFocus }: { value: number; onC
             onBlur={() => setFocused(false)}
             keyboardType="number-pad"
             placeholder="0"
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             autoFocus={autoFocus}
             style={styles.amountInput}
             accessibilityLabel="Monto en pesos"
@@ -363,7 +363,7 @@ export function PartyPicker({
           value={phone}
           onChangeText={setPhone}
           placeholder="Celular, para distinguirlo y mandarle el ticket"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           keyboardType="phone-pad"
           style={styles.search}
           maxLength={20}
@@ -375,7 +375,7 @@ export function PartyPicker({
           value={note}
           onChangeText={setNote}
           placeholder="Nota (opcional): «el del taller de la esquina»"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           style={styles.search}
           maxLength={120}
           accessibilityLabel="Nota sobre el cliente"
@@ -398,7 +398,7 @@ export function PartyPicker({
         value={query}
         onChangeText={setQuery}
         placeholder={placeholder ?? (kind === 'customer' ? '¿A quién le fías? Busca por nombre o celular' : '¿A qué proveedor? Busca o escribe un nombre')}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         style={styles.search}
         autoCapitalize="words"
         accessibilityLabel={`Buscar ${label}`}
@@ -649,8 +649,8 @@ const styles = StyleSheet.create({
     ...softShadow,
   },
   chipOn: {
-    backgroundColor: colors.selectedSoft,
-    borderColor: colors.selected,
+    backgroundColor: colors.brandRefSoft,
+    borderColor: colors.primary,
   },
   chipPressed: {
     backgroundColor: colors.selectedSoft,
@@ -662,10 +662,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
   },
   chipDotOn: {
-    backgroundColor: colors.sand,
+    backgroundColor: colors.primary,
   },
   chipText: { fontSize: 13.5, fontFamily: fonts.ui.bold, color: colors.ink },
-  chipTextOn: { fontFamily: fonts.ui.extrabold, color: colors.selected },
+  chipTextOn: { fontFamily: fonts.ui.extrabold, color: colors.primaryDark },
   amountHalo: {
     borderRadius: radius.lg + 4,
     padding: 3,

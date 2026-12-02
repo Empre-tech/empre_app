@@ -149,7 +149,7 @@ export function PostComposerSheet({ visible, onClose, entityId, businessName, ca
                     value={caption}
                     onChangeText={setCaption}
                     placeholder="Cuéntale a la gente sobre esta publicación…"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.placeholder}
                     style={styles.captionInput}
                     multiline
                     maxLength={MAX_CAPTION_LENGTH}

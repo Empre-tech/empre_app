@@ -9,7 +9,7 @@ import { colors, fonts } from '@/theme';
 
 // Cerradas se montan como un mazo: de cada una se ve la cabecera. Abierta, empuja a las de abajo.
 const CLOSED = 112;
-const STEP = 60;
+const STEP = 76; // toda la cabecera a la vista: con 60 la carta de abajo cruzaba el texto y parecía tachado (revisión UX 2026-12-02)
 const GAP = 12;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 

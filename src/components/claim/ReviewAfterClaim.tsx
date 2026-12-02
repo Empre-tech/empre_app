@@ -71,7 +71,7 @@ export function ReviewAfterClaim({ entityId, claimId, entityName }: Props) {
         value={comment}
         onChangeText={setComment}
         placeholder="Cuéntanos más (opcional)"
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         style={styles.input}
         maxLength={500}
         multiline

@@ -112,7 +112,7 @@ export default function TabScreen() {
         <View style={styles.row}>
           <View style={styles.search}>
             <Ionicons name="search" size={18} color={colors.muted} />
-            <TextInput value={query} onChangeText={setQuery} placeholder="Agregar: busca un plato o producto" placeholderTextColor={colors.muted} style={styles.searchInput} accessibilityLabel="Buscar para agregar" />
+            <TextInput value={query} onChangeText={setQuery} placeholder="Agregar: busca un plato o producto" placeholderTextColor={colors.placeholder} style={styles.searchInput} accessibilityLabel="Buscar para agregar" />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Dictar lo que pidieron" onPress={() => setVoice(true)} style={styles.mic}>
             <Ionicons name="mic" size={22} color="#fff" />
@@ -188,7 +188,7 @@ function PaySheet({
           {method === 'credit' ? <PartyPicker entityId={entityId} kind="customer" value={party} onChange={setParty} /> : null}
           <View style={styles.row}>
             <Text style={[styles.meta, { flex: 1 }]}>Propina o servicio (opcional, aparte de la venta)</Text>
-            <TextInput value={tip} onChangeText={setTip} keyboardType="numeric" placeholder="0" placeholderTextColor={colors.muted} style={styles.tip} accessibilityLabel="Propina" />
+            <TextInput value={tip} onChangeText={setTip} keyboardType="numeric" placeholder="0" placeholderTextColor={colors.placeholder} style={styles.tip} accessibilityLabel="Propina" />
           </View>
           <Button title={method === 'credit' ? 'Dejar a fiado' : 'Cobrar'} onPress={() => onPay(method, party, tipValue)} disabled={blocked} />
           <Button title="Volver" variant="ghost" onPress={onClose} />

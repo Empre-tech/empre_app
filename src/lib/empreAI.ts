@@ -172,8 +172,9 @@ export function plataReadings(
   bucket: string,
   credit: number,
   delta: string | null,
-): Reading<'best' | 'credit' | 'delta'>[] {
-  const out: Reading<'best' | 'credit' | 'delta'>[] = [];
+  money?: { entered: number; out: number; outByCategory: Record<string, number>; days: number },
+): Reading<PlataKind>[] {
+  const out: Reading<PlataKind>[] = [];
   const active = series.filter((p) => p.left !== 0);
   if (bucket === 'day' && active.length >= 2) {
     const best = active.reduce((a, b) => (b.left > a.left ? b : a));
@@ -181,8 +182,34 @@ export function plataReadings(
   }
   if (credit > 0) out.push({ kind: 'credit', title: `Compraste ${pesos(credit)} a crédito`, sub: 'Saldrán cuando pagues: ya están en «Debes»' });
   if (delta) out.push({ kind: 'delta', title: `Te quedó ${delta.charAt(0).toLowerCase()}${delta.slice(1)}`, sub: 'Sin contar lo que sigue fiado' });
+  if (money) {
+    // De cada $100 que entran, cuánto queda (revisión UX 2026-12-02: la fórmula del margen en palabras).
+    if (money.entered > 0) {
+      const keep = Math.round(((money.entered - money.out) / money.entered) * 100);
+      out.push({
+        kind: 'margin',
+        title: keep >= 0 ? `De cada $100 que entran te quedan $${keep}` : `De cada $100 que entran salen $${100 - keep}`,
+        sub: `Lo que te quedó ÷ lo que entró · ${pesos(money.entered - money.out)} ÷ ${pesos(money.entered)}`,
+      });
+    }
+    // Gastos fijos: los que llegan aunque no vendas (arriendo, servicios, nómina, impuestos).
+    const fixed = FIXED_CATEGORIES.reduce((s, k) => s + (money.outByCategory[k] ?? 0), 0);
+    if (fixed > 0 && money.days > 0) {
+      const perDay = Math.ceil(fixed / money.days / 100) * 100;
+      out.push({
+        kind: 'fixed',
+        title: `Tus gastos fijos: ${pesos(fixed)}`,
+        sub: `Arriendo, servicios, nómina e impuestos. Son ${pesos(perDay)} por día que tus ventas deben cubrir${money.out > 0 ? ` (${Math.round((fixed / money.out) * 100)} % de lo que salió)` : ''}`,
+      });
+    }
+  }
   return out;
 }
+
+export type PlataKind = 'best' | 'credit' | 'delta' | 'margin' | 'fixed';
+
+/** Categorías de gasto que llegan cada mes aunque no vendas. */
+export const FIXED_CATEGORIES = ['arriendo', 'servicios', 'nomina', 'impuestos'] as const;
 
 const daysAgo = (iso: string | undefined, now: Date) => (iso ? Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 86400000)) : 0);
 

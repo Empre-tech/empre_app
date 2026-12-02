@@ -40,6 +40,9 @@ export default function NewBusinessScreen() {
       description: text.trim(),
       ...(understood.categoryId ? { categoryId: understood.categoryId } : {}),
       ...(understood.hours ? { hours: understood.hours.hours } : {}),
+      ...(understood.phone ? { contact: understood.phone } : {}),
+      ...(understood.zone ? { address: understood.zone } : {}),
+      ...(understood.delivery ? { serviceMode: 'both' as const } : {}),
     });
     setMode('manual');
   };
@@ -71,13 +74,13 @@ export default function NewBusinessScreen() {
         <Text style={styles.title} accessibilityRole="header">
           ¿Qué negocio tienes?
         </Text>
-        <Text style={styles.lead}>Escríbelo como se lo dirías a un vecino. Empre lo ordena y tú lo revisas antes de publicar.</Text>
+        <Text style={styles.lead}>Escríbelo como se lo dirías a un vecino. Empre AI, nuestro asistente, lo ordena y tú lo revisas antes de publicar.</Text>
         <TextInput
           value={text}
           onChangeText={setText}
           multiline
           autoFocus
-          placeholder="Barbería en el centro, de lunes a sábado de 9 a 8"
+          placeholder="Por ejemplo: vendo ropa y zapatos en Taganga, de lunes a sábado de 9 a 7, hago domicilios. WhatsApp 300 123 4567"
           placeholderTextColor={colors.placeholder}
           accessibilityLabel="Tu negocio, como lo dirías"
           style={styles.input}
@@ -95,6 +98,27 @@ export default function NewBusinessScreen() {
             </View>
           </View>
         ) : null}
+        {text.trim().length > 8 && understood.missing.length ? (
+          // Lo que falta para que lo encuentren y le escriban: un toque y queda la frase para completar.
+          <View style={{ gap: 8 }}>
+            <Text style={styles.label}>Me falta</Text>
+            <View style={styles.chips}>
+              {understood.missing.map((m) => (
+                <Pressable
+                  key={m}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Agregar ${m}`}
+                  onPress={() => setText((t) => `${t.trim().replace(/[.,]$/, '')}${MISSING_TEXT[m]}`)}
+                  style={[styles.chip, styles.chipAdd]}
+                >
+                  <Ionicons name="add" size={14} color={colors.ink} />
+                  <Text style={styles.chipVal}>{m}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {understood.chips.length ? <Text style={styles.hint}>Todo lo puedes cambiar en el siguiente paso.</Text> : null}
         {understood.categoryName ? (
           <View style={styles.note}>
             <Ionicons name="sparkles" size={16} color={colors.primaryDark} />
@@ -122,6 +146,14 @@ export default function NewBusinessScreen() {
   );
 }
 
+/** Lo que se agrega al texto al tocar lo que falta: queda listo para completar. */
+const MISSING_TEXT: Record<'Zona' | 'Horario' | 'WhatsApp' | 'Domicilios', string> = {
+  Zona: ', en el barrio ',
+  Horario: ', de lunes a sábado de 9 a 7',
+  WhatsApp: '. WhatsApp ',
+  Domicilios: ', hago domicilios',
+};
+
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, backgroundColor: colors.bg },
   screen: { flex: 1, backgroundColor: colors.surface },
@@ -132,6 +164,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 110, padding: 14, borderRadius: radius.md, borderWidth: 2, borderColor: colors.ink, fontSize: 16, lineHeight: 22, fontFamily: fonts.ui.medium, color: colors.ink, textAlignVertical: 'top' },
   label: { fontSize: 12, fontFamily: fonts.ui.semibold, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipAdd: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line, backgroundColor: colors.surface },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.well },
   chipKey: { fontSize: 13, fontFamily: fonts.ui.medium, color: colors.muted },
   chipVal: { fontSize: 13, fontFamily: fonts.ui.semibold, color: colors.ink },

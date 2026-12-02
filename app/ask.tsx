@@ -323,7 +323,7 @@ export default function AskScreen() {
               setEditing(true);
             }}
             placeholder={listening ? 'Te escucho…' : '¿Qué necesitas?'}
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={colors.placeholder}
             style={styles.dockInput}
             returnKeyType="search"
             onSubmitEditing={send}
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   idea: { flex: 1, minWidth: 0, minHeight: 84, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8, borderRadius: 16, backgroundColor: colors.well },
   ideaText: { fontSize: 12.5, textAlign: 'center', fontFamily: fonts.ui.extrabold, color: colors.ink },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D42020' },
+  openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.verified },
   screen: { flex: 1, backgroundColor: colors.bg },
   pressed: { opacity: 0.8 },
   // Escribiendo

@@ -119,7 +119,7 @@ export function AnotarSheet({ visible, entityId, preset, busy, onAdd, onClose }:
     >
       {picking ? (
         <>
-          <TextInput value={q} onChangeText={setQ} placeholder="Busca por nombre o celular, o escribe uno nuevo" placeholderTextColor={colors.muted} autoCapitalize="words" autoFocus style={styles.input} accessibilityLabel="Buscar cliente" />
+          <TextInput value={q} onChangeText={setQ} placeholder="Busca por nombre o celular, o escribe uno nuevo" placeholderTextColor={colors.placeholder} autoCapitalize="words" autoFocus style={styles.input} accessibilityLabel="Buscar cliente" />
           {q.trim().length >= 2 && !exact ? (
             <Pressable accessibilityRole="button" onPress={() => setWho({ name: q.trim().replace(/\s+/g, ' ') })} style={[styles.row, styles.rowNew]}>
               <Ionicons name="person-add-outline" size={20} color={colors.ink} />
@@ -163,11 +163,11 @@ export function AnotarSheet({ visible, entityId, preset, busy, onAdd, onClose }:
           </View>
           {isNew ? (
             <View style={{ gap: 4 }}>
-              <TextInput value={phone} onChangeText={setPhone} placeholder={`Celular de ${who?.name.split(' ')[0]} (opcional)`} placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del cliente" />
+              <TextInput value={phone} onChangeText={setPhone} placeholder={`Celular de ${who?.name.split(' ')[0]} (opcional)`} placeholderTextColor={colors.placeholder} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del cliente" />
               <Text style={styles.hint}>{phone.trim() ? (phoneProblem(phone) ?? 'Le podrás avisar por WhatsApp cuando llegue.') : 'Con su celular le avisas por WhatsApp cuando llegue.'}</Text>
             </View>
           ) : null}
-          <TextInput value={itemQ} onChangeText={setItemQ} placeholder="Busca en tu inventario o escribe el producto" placeholderTextColor={colors.muted} style={styles.input} accessibilityLabel="Buscar producto" />
+          <TextInput value={itemQ} onChangeText={setItemQ} placeholder="Busca en tu inventario o escribe el producto" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel="Buscar producto" />
           {itemQ.trim().length >= 2 && !items.some((i) => fold(i.name) === fold(itemQ)) ? (
             <Pressable
               accessibilityRole="button"
@@ -292,7 +292,7 @@ export function DictarSheet({ visible, entityId, busy, onAdd, onClose }: { visib
       </View>
       {micError ? <Text style={styles.error}>{micError}</Text> : null}
       <View style={styles.typeRow}>
-        <TextInput value={text} onChangeText={setText} placeholder="O escríbelo aquí" placeholderTextColor={colors.muted} multiline style={[styles.input, { flex: 1 }]} accessibilityLabel="Lo que te pidieron" />
+        <TextInput value={text} onChangeText={setText} placeholder="O escríbelo aquí" placeholderTextColor={colors.placeholder} multiline style={[styles.input, { flex: 1 }]} accessibilityLabel="Lo que te pidieron" />
         {text.trim() && !listening ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Leer lo escrito" onPress={() => take(text)} style={styles.goBtn}>
             <Ionicons name="arrow-forward" size={20} color={colors.ink} />

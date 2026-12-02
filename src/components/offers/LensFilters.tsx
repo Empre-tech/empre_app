@@ -26,7 +26,7 @@ export function LensTabs({ lenses, active, onPick }: { lenses: Lens[]; active: L
         const on = l.key === active;
         return (
           <Pressable key={l.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onPick(l.key)} style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && styles.pressed]}>
-            <Ionicons name={LENS_ICON[l.key]} size={16} color={on ? colors.onPrimary : colors.ink} />
+            <Ionicons name={LENS_ICON[l.key]} size={16} color={on ? colors.primaryDark : colors.ink} />
             <Text style={[styles.tabText, on && { color: '#FFFFFF' }]}>{l.label}</Text>
           </Pressable>
         );
@@ -51,8 +51,8 @@ export function FilterRow({ cats, catId, onCat, tags, onOpen }: { cats: { id: st
             const on = catId === c.id;
             return (
               <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onCat(on ? undefined : c.id)} style={({ pressed }) => [styles.cat, on && styles.catOn, pressed && styles.pressed]}>
-                <Ionicons name={displayIcon(c.icon) as IconName} size={16} color={on ? colors.onPrimary : colors.ink} />
-                <Text style={[styles.catText, on && { color: colors.onPrimary }]} numberOfLines={1}>
+                <Ionicons name={displayIcon(c.icon) as IconName} size={16} color={on ? colors.primaryDark : colors.ink} />
+                <Text style={[styles.catText, on && { color: colors.primaryDark }]} numberOfLines={1}>
                   {c.name}
                 </Text>
               </Pressable>
@@ -182,14 +182,14 @@ export function FiltersSheet({
 const styles = StyleSheet.create({
   tabs: { gap: 6, paddingHorizontal: 20, paddingVertical: 2 },
   tab: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  tabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tabOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   tabText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
   pressed: { transform: [{ scale: 0.97 }] },
   filterWrap: { gap: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 20 },
   cats: { gap: 6, paddingLeft: 20, paddingRight: 4 },
   cat: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  catOn: { backgroundColor: colors.primary, borderColor: colors.primary, borderWidth: 1.5 },
+  catOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary, borderWidth: 1.5 },
   catText: { fontSize: 13, fontFamily: fonts.ui.medium, color: colors.ink },
   filterBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },

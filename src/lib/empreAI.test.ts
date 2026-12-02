@@ -105,3 +105,11 @@ test('rentaReadings avisa lo que casi no deja y lo que no tiene costo', () => {
   assert.equal(r[0].title, 'Cera casi no te deja: 7 %');
   assert.equal(r[1].sub, 'Sin costo, $156.000 de tus ventas no se cuentan');
 });
+
+test('plataReadings explica el margen y los gastos fijos', () => {
+  const r = plataReadings([], 'day', 0, null, { entered: 200000, out: 150000, outByCategory: { arriendo: 70000, mercancia: 80000 }, days: 7 });
+  assert.equal(r[0].kind, 'margin');
+  assert.match(r[0].title, /te quedan \$25/);
+  assert.equal(r[1].kind, 'fixed');
+  assert.match(r[1].sub, /10\.000 por día/);
+});

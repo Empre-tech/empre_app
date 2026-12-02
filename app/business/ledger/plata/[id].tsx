@@ -28,7 +28,7 @@ import { colors, fonts, softShadow, spacing } from '@/theme';
 const startCO = (ymd: string) => `${ymd}T00:00:00-05:00`;
 const MIN_FOR_HEAT = 10;
 const BAR_MAX = 70;
-const READING_ICON = { best: 'bar-chart-outline', credit: 'card-outline', delta: 'swap-vertical-outline' } as const;
+const READING_ICON = { best: 'bar-chart-outline', credit: 'card-outline', delta: 'swap-vertical-outline', margin: 'pie-chart-outline', fixed: 'home-outline' } as const;
 
 /** Plata: lo que entró y lo que salió. Lo fiado y lo comprado a crédito cuentan cuando se pagan. */
 export default function PlataScreen() {
@@ -53,8 +53,8 @@ export default function PlataScreen() {
   return (
     <View style={styles.screen}>
       {q.isFetching && Boolean(a) ? <UpdatingBar /> : null}
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + spacing.xxl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <FinanceTop entityId={entityId} space="plata" title="Lo que entra y sale" />
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+        <FinanceTop entityId={entityId} space="plata" title={rangeName(range)} onTitlePress={() => setSheet(true)} />
         {q.isLoading ? (
           <FinanceHeroSkeleton bars={7} rows={3} />
         ) : q.isError || !a ? (
@@ -97,7 +97,8 @@ function Full({ a, entityId, range, entered, out, onRange }: { a: Analytics; ent
 
   const prevLeft = moneyIn(a.previous) - moneyOut(a.previous);
   const delta = a.previous.sales_count > 0 ? deltaWords(entered - out, prevLeft, 'el periodo anterior') : null;
-  const readings = plataReadings(series.map((p) => ({ start: p.start, left: pointIn(p) - pointOut(p) })), a.bucket, c.expenses_credit ?? 0, delta);
+  const rangeDays = Math.max(1, Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86400000) + 1);
+  const readings = plataReadings(series.map((p) => ({ start: p.start, left: pointIn(p) - pointOut(p) })), a.bucket, c.expenses_credit ?? 0, delta, { entered, out, outByCategory: c.expenses_by_category ?? {}, days: rangeDays });
   const best = bestSlot(a.heat);
   const entries = ([['cash', METHOD_LABEL.cash], ['transfer', METHOD_LABEL.transfer], ['card', METHOD_LABEL.card]] as const).map(([k, label]) => ({ label, value: c.by_method[k] })).concat((c.debts_collected ?? 0) > 0 ? [{ label: 'Abonos de fiados', value: c.debts_collected ?? 0 }] : []).filter((x) => x.value > 0).sort((x, y) => y.value - x.value);
   const outs = Object.entries(c.out_by_category ?? c.expenses_by_category).map(([k, value]) => ({ label: categoryLabel(k), value })).concat((c.debts_paid ?? 0) > 0 ? [{ label: 'Pagos a proveedores', value: c.debts_paid ?? 0 }] : []).filter((x) => x.value > 0).sort((x, y) => y.value - x.value);
@@ -166,7 +167,7 @@ function Full({ a, entityId, range, entered, out, onRange }: { a: Analytics; ent
       <Stage step={3}>
         <SystemSection title={point ? 'Lo que pasó' : 'Últimas ventas y gastos'}>
           <SystemGroup>
-            {moves.length > 0 ? <MoveRows entityId={entityId} moves={moves} when={(m) => (point && a.bucket === 'day' ? timeOf(m.at) : dayLong(m.at.slice(0, 10)))} /> : <Text style={styles.noMoves}>{sales.isLoading || expenses.isLoading ? 'Actualizando movimientos…' : 'Sin ventas ni gastos aquí. Los abonos están en Cuentas.'}</Text>}
+            {moves.length > 0 ? <MoveRows entityId={entityId} moves={moves} when={(m) => (point && a.bucket === 'day' ? timeOf(m.at) : dayLong(todayCO(new Date(m.at))))} /> : <Text style={styles.noMoves}>{sales.isLoading || expenses.isLoading ? 'Actualizando movimientos…' : 'Sin ventas ni gastos aquí. Los abonos están en Cuentas.'}</Text>}
           </SystemGroup>
         </SystemSection>
       </Stage>

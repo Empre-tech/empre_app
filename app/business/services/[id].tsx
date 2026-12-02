@@ -117,7 +117,7 @@ export default function CatalogScreen() {
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Busca en este negocio"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.placeholder}
                 style={styles.searchInput}
                 accessibilityLabel="Busca en este negocio"
                 returnKeyType="search"
@@ -135,8 +135,8 @@ export default function CatalogScreen() {
                 onPress={() => setFiltersOpen(true)}
                 style={[styles.filterBtn, active.length > 0 && styles.filterBtnOn]}
               >
-                <Ionicons name="options-outline" size={18} color={active.length ? colors.onPrimary : colors.ink} />
-                <Text style={[styles.filterText, active.length > 0 && { color: colors.onPrimary }]}>{active.length ? `Filtros · ${active.length}` : 'Filtrar'}</Text>
+                <Ionicons name="options-outline" size={18} color={active.length ? colors.primaryDark : colors.ink} />
+                <Text style={[styles.filterText, active.length > 0 && { color: colors.primaryDark }]}>{active.length ? `Filtros · ${active.length}` : 'Filtrar'}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
-  filterBtnOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterBtnOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   filterText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
   segment: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md, backgroundColor: colors.well },
   segBtn: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -290,9 +290,9 @@ const styles = StyleSheet.create({
   count: { fontSize: 12.5, fontFamily: fonts.ui.semibold, color: colors.muted },
   quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   quickChip: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, justifyContent: 'center' },
-  quickChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  quickChipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   quickText: { fontSize: 13.5, fontFamily: fonts.ui.semibold, color: colors.ink },
-  quickTextOn: { color: colors.onPrimary},
+  quickTextOn: { color: colors.primaryDark},
   group: { gap: spacing.sm },
   groupTitle: { fontSize: 12, fontFamily: fonts.ui.extrabold, letterSpacing: 0.5, textTransform: 'uppercase', color: colors.muted },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },

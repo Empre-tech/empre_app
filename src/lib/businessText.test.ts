@@ -44,3 +44,12 @@ test('«barbería» no cae en «Bar» (palabras completas)', () => {
   const noBarber = [{ id: 'x', name: 'Bar' }, { id: 'e', name: 'Belleza y cuidado personal' }];
   assert.equal(guessCategory('Barbería', noBarber)?.id, 'e');
 });
+
+test('understandBusiness saca zona, WhatsApp y domicilios, y dice lo que falta', () => {
+  const u = understandBusiness('Vendo ropa y zapatos en Taganga, de lunes a sábado de 9 a 7, hago domicilios. WhatsApp 300 123 4567', []);
+  assert.equal(u.zone, 'Taganga');
+  assert.equal(u.phone, '3001234567');
+  assert.equal(u.delivery, true);
+  assert.deepEqual(u.missing, []);
+  assert.deepEqual(understandBusiness('tengo una barbería', []).missing, ['Zona', 'Horario', 'WhatsApp', 'Domicilios']);
+});

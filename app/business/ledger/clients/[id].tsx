@@ -77,9 +77,9 @@ export default function ClientsScreen() {
             {adding ? (
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Nuevo cliente</Text>
-                <TextInput value={name} onChangeText={(t) => { setName(t); setTwinOk(false); }} placeholder="Nombre" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="words" maxLength={80} accessibilityLabel="Nombre del cliente" />
-                <TextInput value={phone} onChangeText={setPhone} placeholder="Celular" placeholderTextColor={colors.muted} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular del cliente" />
-                <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): «el del taller de la esquina»" placeholderTextColor={colors.muted} style={styles.input} maxLength={120} accessibilityLabel="Nota sobre el cliente" />
+                <TextInput value={name} onChangeText={(t) => { setName(t); setTwinOk(false); }} placeholder="Nombre" placeholderTextColor={colors.placeholder} style={styles.input} autoCapitalize="words" maxLength={80} accessibilityLabel="Nombre del cliente" />
+                <TextInput value={phone} onChangeText={setPhone} placeholder="Celular" placeholderTextColor={colors.placeholder} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular del cliente" />
+                <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): «el del taller de la esquina»" placeholderTextColor={colors.placeholder} style={styles.input} maxLength={120} accessibilityLabel="Nota sobre el cliente" />
                 {twins.length && !twinOk ? (
                   <View style={styles.twinBox}>
                     <Text style={styles.consentText}>{twins.length === 1 ? `Ya tienes a ${twins[0].name}. ¿Es esta persona?` : `Ya tienes ${twins.length} clientes con ese nombre. ¿Es alguno?`}</Text>
@@ -108,7 +108,7 @@ export default function ClientsScreen() {
             {(list.data?.length ?? 0) > 0 ? (
               <View style={styles.search}>
                 <Ionicons name="search" size={18} color={colors.muted} />
-                <TextInput value={q} onChangeText={setQ} placeholder="Buscar por nombre o celular" placeholderTextColor={colors.muted} style={styles.searchInput} accessibilityLabel="Buscar cliente" />
+                <TextInput value={q} onChangeText={setQ} placeholder="Buscar por nombre o celular" placeholderTextColor={colors.placeholder} style={styles.searchInput} accessibilityLabel="Buscar cliente" />
               </View>
             ) : null}
           </View>

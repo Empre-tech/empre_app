@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   pillTextNew: { color: colors.ink },
   pillTextMine: { color: '#D42020' },
   open: { color: colors.ink, fontFamily: fonts.ui.semibold },
-  openDot: { color: colors.brandRef, fontSize: 9 },
+  openDot: { color: colors.verified, fontSize: 9 },
   soon: { color: colors.primaryDark },
   closed: { color: '#9B2C2C', fontFamily: fonts.ui.bold },
   why: { color: colors.muted },

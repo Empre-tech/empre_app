@@ -234,9 +234,9 @@ export default function AgendaSettingsScreen() {
           </View>
           {form.quiet_mode === 'custom' ? (
             <View style={styles.lunchRow}>
-              <TextInput value={form.quiet_from} onChangeText={(v) => set('quiet_from', v)} placeholder="9 pm" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1, minWidth: 0 }, form.quiet_mode === 'custom' && !quiet.ok && quiet.field === 'start' && styles.inputBad]} maxLength={14} accessibilityLabel="Silencio desde" />
+              <TextInput value={form.quiet_from} onChangeText={(v) => set('quiet_from', v)} placeholder="9 pm" placeholderTextColor={colors.placeholder} style={[styles.input, { flex: 1, minWidth: 0 }, form.quiet_mode === 'custom' && !quiet.ok && quiet.field === 'start' && styles.inputBad]} maxLength={14} accessibilityLabel="Silencio desde" />
               <Text style={styles.help}>a</Text>
-              <TextInput value={form.quiet_to} onChangeText={(v) => set('quiet_to', v)} placeholder="7 am" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1, minWidth: 0 }, form.quiet_mode === 'custom' && !quiet.ok && quiet.field === 'end' && styles.inputBad]} maxLength={14} accessibilityLabel="Silencio hasta" />
+              <TextInput value={form.quiet_to} onChangeText={(v) => set('quiet_to', v)} placeholder="7 am" placeholderTextColor={colors.placeholder} style={[styles.input, { flex: 1, minWidth: 0 }, form.quiet_mode === 'custom' && !quiet.ok && quiet.field === 'end' && styles.inputBad]} maxLength={14} accessibilityLabel="Silencio hasta" />
             </View>
           ) : null}
           {form.quiet_mode === 'custom' ? <RangeReading result={quiet} /> : null}
@@ -274,7 +274,7 @@ export default function AgendaSettingsScreen() {
               </Pressable>
             </View>
           ))}
-          <TextInput value={svcName} onChangeText={setSvcName} placeholder="Nombre del servicio" placeholderTextColor={colors.muted} style={styles.input} maxLength={60} />
+          <TextInput value={svcName} onChangeText={setSvcName} placeholder="Nombre del servicio" placeholderTextColor={colors.placeholder} style={styles.input} maxLength={60} />
           <View style={styles.chips}>
             {SERVICE_DURATIONS.map((m) => (
               <Pressable key={m} onPress={() => setSvcMin(m)} style={[styles.chip, svcMin === m && styles.chipOn]}>
@@ -306,9 +306,9 @@ export default function AgendaSettingsScreen() {
             })}
           </View>
           <View style={styles.lunchRow}>
-            <TextInput value={form.lunch_start} onChangeText={(v) => set('lunch_start', v)} placeholder="12" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1, minWidth: 0 }, !lunch.ok && lunch.field === 'start' && styles.inputBad]} maxLength={14} accessibilityLabel="El descanso empieza a las" />
+            <TextInput value={form.lunch_start} onChangeText={(v) => set('lunch_start', v)} placeholder="12" placeholderTextColor={colors.placeholder} style={[styles.input, { flex: 1, minWidth: 0 }, !lunch.ok && lunch.field === 'start' && styles.inputBad]} maxLength={14} accessibilityLabel="El descanso empieza a las" />
             <Text style={styles.help}>a</Text>
-            <TextInput value={form.lunch_end} onChangeText={(v) => set('lunch_end', v)} placeholder="1" placeholderTextColor={colors.muted} style={[styles.input, { flex: 1, minWidth: 0 }, !lunch.ok && lunch.field === 'end' && styles.inputBad]} maxLength={14} accessibilityLabel="El descanso termina a las" />
+            <TextInput value={form.lunch_end} onChangeText={(v) => set('lunch_end', v)} placeholder="1" placeholderTextColor={colors.placeholder} style={[styles.input, { flex: 1, minWidth: 0 }, !lunch.ok && lunch.field === 'end' && styles.inputBad]} maxLength={14} accessibilityLabel="El descanso termina a las" />
           </View>
           <RangeReading result={lunch} />
         </View>
@@ -373,9 +373,9 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 44, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   chipText: { fontSize: 14, fontFamily: fonts.ui.semibold, color: colors.ink },
-  onText: { color: colors.onPrimary},
+  onText: { color: colors.primaryDark },
   input: { minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, paddingHorizontal: spacing.md, fontSize: 15, fontFamily: fonts.ui.regular, color: colors.ink, backgroundColor: colors.surface },
   serviceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   serviceName: { flex: 1, fontSize: 15, fontFamily: fonts.ui.semibold, color: colors.ink },

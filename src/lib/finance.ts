@@ -390,23 +390,29 @@ export function expectedToday(
 }
 
 export interface AgingRow {
-  key: 'fresh' | 'month' | 'old';
+  key: 'fresh' | 'month' | 'old' | 'undated';
   label: string;
   total: number;
 }
 
 /** Cuánto llevan las deudas: hasta 7 días, de 8 a 30 y más de 30. Cada saldo cuenta desde lo más antiguo sin pagar. */
-export function agingRows(rows: { balance: number; oldest_at?: string }[], now: Date = new Date()): AgingRow[] {
+export function agingRows(rows: { balance: number; oldest_at?: string; undated?: boolean }[], now: Date = new Date()): AgingRow[] {
   const out: AgingRow[] = [
     { key: 'fresh', label: 'Al día · hasta 7 días', total: 0 },
     { key: 'month', label: 'De 8 a 30 días', total: 0 },
     { key: 'old', label: 'Más de 30 días', total: 0 },
+    // Las deudas de antes de Empre no tienen fecha real (2026-12-02): no se cuentan como «al día».
+    { key: 'undated', label: 'Sin fecha · de antes de Empre', total: 0 },
   ];
   for (const r of rows) {
+    if (r.undated) {
+      out[3].total += r.balance;
+      continue;
+    }
     const days = r.oldest_at ? Math.floor((now.getTime() - Date.parse(r.oldest_at)) / 86400000) : 0;
     out[days <= 7 ? 0 : days <= 30 ? 1 : 2].total += r.balance;
   }
-  return out;
+  return out[3].total > 0 ? out : out.slice(0, 3);
 }
 
 /** Lo que falta para cubrir lo que se paga al mes, con lo que ha quedado este mes. */

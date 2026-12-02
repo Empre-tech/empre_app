@@ -59,7 +59,31 @@ export interface BusinessDraft {
   subcategoryIds?: string[];
   serviceMode?: ServiceMode;
   hours?: BusinessHour[];
+  /** WhatsApp o celular que dijo al describir su negocio. */
+  contact?: string;
+  /** La zona o barrio que dijo («Taganga»): arranca la dirección. */
+  address?: string;
 }
+
+/** Palabras sin tildes ni signos, para comparar lo escrito con las subcategorías. */
+const foldWords = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+/** Lo que la gente escribe para cada subcategoría común. */
+const SUB_SYNONYMS: Record<string, string[]> = {
+  calzado: ['zapatos', 'zapato', 'tenis', 'sandalias', 'botas', 'chanclas'],
+  ropa: ['camisetas', 'camisas', 'pantalones', 'jeans', 'vestidos', 'medias', 'blusas'],
+  bisuteria: ['aretes', 'collares', 'pulseras', 'anillos', 'joyas', 'relojes', 'gafas', 'gorras', 'bolsos'],
+  barberia: ['barba', 'cortes', 'corte', 'barbero'],
+  unas: ['manicure', 'pedicure', 'semipermanente', 'acrilicas'],
+  drogueria: ['medicamentos', 'farmacia', 'drogas'],
+  panaderia: ['pan', 'panes', 'pandebono'],
+  heladeria: ['helados', 'helado', 'paletas'],
+};
 
 interface Props {
   /** Si viene, el formulario edita ese negocio; si no, crea uno nuevo. */
@@ -128,7 +152,7 @@ export function BusinessForm({ initial, draft }: Props) {
     initial ? (initial.subcategories ?? []).map((s) => s.id) : draft?.subcategoryIds ?? [],
   );
   const [subPickerOpen, setSubPickerOpen] = useState(false);
-  const [address, setAddress] = useState(initial?.address ?? '');
+  const [address, setAddress] = useState(initial?.address ?? draft?.address ?? '');
   const [city, setCity] = useState(initial?.city ?? '');
   // Evita que la auto-detección por GPS (más abajo) pise una ciudad que el
   // dueño ya eligió a mano o que vino de ubicar el pin en el mapa.
@@ -163,7 +187,7 @@ export function BusinessForm({ initial, draft }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [contact, setContact] = useState(initial?.contact_info ?? '');
+  const [contact, setContact] = useState(initial?.contact_info ?? draft?.contact ?? '');
   const [coords, setCoords] = useState<Coords | null>(
     initial && hasLocation(initial) ? { latitude: initial.latitude, longitude: initial.longitude } : null,
   );
@@ -213,6 +237,8 @@ export function BusinessForm({ initial, draft }: Props) {
   const selectedCategory = (categories.data ?? []).find((c) => c.id === categoryId) ?? null;
   const availableSubcategories: Subcategory[] = selectedCategory?.subcategories ?? [];
   const selectedSubcategories = availableSubcategories.filter((s) => subcategoryIds.includes(s.id));
+  const said = foldWords(`${draft?.description ?? ''} ${description}`);
+  const suggestedSubs = availableSubcategories.filter((sc) => !subcategoryIds.includes(sc.id) && foldWords(sc.name).some((w) => w.length > 3 && said.some((x) => x === w || x.startsWith(w.slice(0, -1)) || (SUB_SYNONYMS[w] ?? []).includes(x)))).slice(0, 4);
   // Los ejemplos siguen a la categoría elegida (2026-11-29).
   const ex = examplesFor(selectedCategory?.name, selectedSubcategories.map((x) => x.name));
 
@@ -430,6 +456,18 @@ export function BusinessForm({ initial, draft }: Props) {
           </Text>
           <Ionicons name="chevron-down" size={18} color={colors.muted} />
         </Pressable>
+        {suggestedSubs.length ? (
+          // Sugeridas por lo que escribió el dueño (2026-12-02): «ropa, zapatos» → Ropa, Calzado. Un toque y queda.
+          <View style={styles.subSuggest}>
+            <Text style={styles.subSuggestLabel}>Por lo que escribiste:</Text>
+            {suggestedSubs.map((sc) => (
+              <Pressable key={sc.id} accessibilityRole="button" accessibilityLabel={`Agregar ${sc.name}`} onPress={() => setSubcategoryIds((prev) => [...prev, sc.id])} style={styles.subChip}>
+                <Ionicons name="add" size={14} color={colors.ink} />
+                <Text style={styles.subChipText}>{sc.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
     ) : null;
 
@@ -716,6 +754,7 @@ export function BusinessForm({ initial, draft }: Props) {
             labelAccessory={
               <AIWritingAssist
                 kind="business_description"
+                label={description.trim() ? 'Mejorar con Empre AI' : 'Redactar con Empre AI'}
                 currentText={description}
                 businessName={name}
                 categoryName={selectedCategory?.name}
@@ -732,7 +771,19 @@ export function BusinessForm({ initial, draft }: Props) {
             autoCapitalize="sentences"
             maxLength={80}
             placeholder={`Por ejemplo: ${ex.tagline}`}
-            labelAccessory={<Text style={styles.counter}>{tagline.length}/80 · sale en Descubre</Text>}
+            labelAccessory={
+              <AIWritingAssist
+                kind="business_tagline"
+                label={tagline.trim() ? 'Mejorar' : 'Sugerir con Empre AI'}
+                currentText={tagline || description}
+                businessName={name}
+                categoryName={selectedCategory?.name}
+                onApply={(t) => setTagline(t.slice(0, 80))}
+                entityId={initial?.id}
+              />
+            }
+            // Contador debajo; arriba, la sugerencia de Empre AI (2026-12-02).
+            hint={`${tagline.length}/80 · sale en Descubre`}
           />
 
           <Text style={styles.sectionTitle}>Ubicación y horario</Text>
@@ -849,6 +900,7 @@ export function BusinessForm({ initial, draft }: Props) {
               labelAccessory={
                 <AIWritingAssist
                   kind="business_description"
+                  label={description.trim() ? 'Mejorar con Empre AI' : 'Redactar con Empre AI'}
                   currentText={description}
                   businessName={name}
                   categoryName={selectedCategory?.name}
@@ -865,7 +917,19 @@ export function BusinessForm({ initial, draft }: Props) {
               autoCapitalize="sentences"
               maxLength={80}
               placeholder={`Por ejemplo: ${ex.tagline}`}
-              labelAccessory={<Text style={styles.counter}>{tagline.length}/80 · sale en Descubre</Text>}
+              labelAccessory={
+                <AIWritingAssist
+                  kind="business_tagline"
+                  label={tagline.trim() ? 'Mejorar' : 'Sugerir con Empre AI'}
+                  currentText={tagline || description}
+                  businessName={name}
+                  categoryName={selectedCategory?.name}
+                  onApply={(t) => setTagline(t.slice(0, 80))}
+                  entityId={initial?.id}
+                />
+              }
+              // Contador debajo; arriba, la sugerencia de Empre AI (2026-12-02).
+              hint={`${tagline.length}/80 · sale en Descubre`}
             />
 
             {serviceModeField}
@@ -1205,6 +1269,10 @@ function PhotoSlot({
 }
 
 const styles = StyleSheet.create({
+  subSuggest: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  subSuggestLabel: { fontSize: 12.5, fontFamily: fonts.ui.semibold, color: colors.muted },
+  subChip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 34, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line },
+  subChipText: { fontSize: 13, fontFamily: fonts.ui.semibold, color: colors.ink },
   screen: { flex: 1, backgroundColor: colors.bg },
   counter: { fontSize: 11.5, fontFamily: fonts.ui.semibold, color: colors.muted },
   locationPreviewMap: {
@@ -1226,11 +1294,16 @@ const styles = StyleSheet.create({
   },
   headerButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '700', fontFamily: fonts.ui.bold, color: colors.ink },
+  // Con su borde de abajo: al bajar, el formulario pasa por debajo y no parece tapado (revisión 2026-12-02).
   stepper: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.bg,
   },
   stepItem: { flex: 1, alignItems: 'center' },
   stepDot: {
@@ -1244,7 +1317,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.well,
   },
   stepDotActive: { borderWidth: 2, borderColor: colors.selected },
-  stepDotDone: { backgroundColor: colors.primaryDark, borderColor: colors.selected },
+  stepDotDone: { backgroundColor: colors.finance, borderColor: colors.finance },
   stepDotText: { fontSize: 12, fontFamily: fonts.ui.bold, color: colors.muted },
   stepDotTextActive: { color: colors.selected },
   stepLabel: { fontSize: 11, fontFamily: fonts.ui.medium, color: colors.muted, marginTop: 4, textAlign: 'center' },
@@ -1271,7 +1344,7 @@ const styles = StyleSheet.create({
   subLabel: { marginTop: spacing.sm },
   muted: { fontSize: 13, fontFamily: fonts.ui.medium, color: colors.muted },
   error: { fontSize: 14, fontFamily: fonts.ui.semibold, color: colors.danger },
-  multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 },
+  multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12, fontFamily: fonts.ui.regular, fontSize: 15, lineHeight: 21 },
   dropdown: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -876,7 +876,7 @@ export default function BusinessScreen() {
               value={commentDraft}
               onChangeText={setCommentDraft}
               placeholder="Cuéntale a otros cómo fue tu experiencia (opcional)"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.reviewCommentInput}
               multiline
               maxLength={500}
@@ -1006,9 +1006,9 @@ const styles = StyleSheet.create({
   previewLink: { fontSize: 13, fontFamily: fonts.ui.extrabold, color: colors.primary },
   ownerTabs: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   ownerTab: { flex: 1, minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  ownerTabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  ownerTabOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   ownerTabText: { fontSize: 13, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  ownerTabTextOn: { color: colors.onPrimary},
+  ownerTabTextOn: { color: colors.primaryDark},
   infoActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   infoPrimary: { flex: 1.3, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.brandRef },
   infoPrimaryText: { fontSize: 14.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
@@ -1019,7 +1019,7 @@ const styles = StyleSheet.create({
   followButton: { position: 'absolute', right: spacing.md, minWidth: 96, height: 40, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.94)', borderWidth: 1.5, borderColor: colors.primary },
   followButtonOn: { backgroundColor: colors.primary },
   followText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.primary },
-  followTextOn: { color: colors.onPrimary},
+  followTextOn: { color: colors.primaryDark},
   followersChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   followersText: { fontSize: 12, fontFamily: fonts.ui.bold, color: colors.primaryDark },
   bannerWrap: { width: '100%', height: 160 },

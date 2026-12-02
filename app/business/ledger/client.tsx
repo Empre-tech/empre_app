@@ -152,9 +152,9 @@ export default function ClientScreen() {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Contacto</Text>
-          <TextInput value={name} onChangeText={setName} placeholder="Nombre" placeholderTextColor={colors.muted} style={styles.input} maxLength={80} accessibilityLabel="Nombre" />
-          <TextInput value={phone} onChangeText={setPhone} placeholder="Celular" placeholderTextColor={colors.muted} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular" />
-          <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): «el del taller de la esquina»" placeholderTextColor={colors.muted} style={styles.input} maxLength={120} accessibilityLabel="Nota sobre el cliente" />
+          <TextInput value={name} onChangeText={setName} placeholder="Nombre" placeholderTextColor={colors.placeholder} style={styles.input} maxLength={80} accessibilityLabel="Nombre" />
+          <TextInput value={phone} onChangeText={setPhone} placeholder="Celular" placeholderTextColor={colors.placeholder} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular" />
+          <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): «el del taller de la esquina»" placeholderTextColor={colors.placeholder} style={styles.input} maxLength={120} accessibilityLabel="Nota sobre el cliente" />
           {phoneProblem(phone) ? <Text style={styles.error}>{phoneProblem(phone)}</Text> : null}
           {dirty ? <Button title="Guardar" loading={update.isPending} onPress={() => update.mutate({ name: name.trim(), phone: phone.trim(), note: note.trim() })} /> : null}
           <View style={styles.switchRow}>

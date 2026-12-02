@@ -113,7 +113,7 @@ function Body({ entityId, existing, initialSection, onClose, onAdded }: Props) {
                 value={name}
                 onChangeText={setName}
                 placeholder={`Por ejemplo: ${ex.supply}`}
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.placeholder}
                 style={styles.input}
                 maxLength={60}
                 autoFocus
@@ -169,7 +169,7 @@ function Body({ entityId, existing, initialSection, onClose, onAdded }: Props) {
                       <Ionicons name="remove" size={22} color={colors.ink} />
                     </Pressable>
                     <View style={{ flex: 1, alignItems: 'center' }}>
-                      <TextInput value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} style={styles.count} accessibilityLabel="Cuánto tienes hoy" />
+                      <TextInput value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.placeholder} style={styles.count} accessibilityLabel="Cuánto tienes hoy" />
                       <Text style={styles.meta}>tienes hoy (opcional)</Text>
                     </View>
                     <Pressable accessibilityRole="button" accessibilityLabel="Uno más" onPress={() => step(1)} style={styles.stepBtn}>

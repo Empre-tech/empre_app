@@ -176,7 +176,7 @@ export function LocationPickerModal({ visible, initial, onCancel, onConfirm }: P
               value={query}
               onChangeText={setQuery}
               placeholder="Busca una dirección o barrio"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.searchInput}
               returnKeyType="search"
               onSubmitEditing={() => void searchAddress()}

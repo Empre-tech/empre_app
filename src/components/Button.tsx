@@ -52,7 +52,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
         ]}
       >
         {loading ? (
-          <ActivityIndicator color={colors.ink} />
+          <ActivityIndicator color={variant === 'primary' ? '#FFFFFF' : colors.ink} />
         ) : badgeRight && variant === 'primary' ? (
           <>
             <Text style={styles.label}>{title}</Text>
@@ -83,8 +83,9 @@ const styles = StyleSheet.create({
     paddingRight: spacing.md,
     gap: spacing.sm,
   },
-  primary: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.brandRef },
-  primaryPressed: { backgroundColor: colors.selectedSoft },
+  // El botón principal relleno (revisión 2026-12-02): la acción de la pantalla se ve a la primera.
+  primary: { backgroundColor: colors.primary },
+  primaryPressed: { backgroundColor: colors.primaryDark },
   secondary: {
     backgroundColor: colors.surface,
     borderWidth: 1.5,
@@ -97,7 +98,7 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.5 },
-  label: { color: colors.ink, fontSize: 15.5, fontFamily: fonts.ui.extrabold },
+  label: { color: '#FFFFFF', fontSize: 15.5, fontFamily: fonts.ui.extrabold },
   labelAlt: { color: colors.ink },
   badgePill: {
     paddingHorizontal: 12,

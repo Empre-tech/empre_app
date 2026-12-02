@@ -120,7 +120,7 @@ export default function ActivityScreen() {
   return (
     <View style={styles.screen}>
       <SubScreenHeader title="Actividad" />
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 28 }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 110 }]}>
         {/* La meta, al centro: lo que da sentido a todo lo que pasa */}
         {g && progress ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Meta de ${monthName(month)}: ${progress.pct}%. Cambiar la meta`} onPress={() => setEditing(true)} style={styles.goal}>
@@ -133,7 +133,8 @@ export default function ActivityScreen() {
               <Text style={styles.goalValue}>{formatPesos(doneOf(g.kind))}</Text>
               <Text style={styles.goalSub}>{progress.reached ? `Llegaste a ${formatPesos(g.target)}` : `de ${formatPesos(g.target)} · faltan ${progress.daysLeft} ${progress.daysLeft === 1 ? 'día' : 'días'}`}</Text>
               {!progress.reached && progress.daysLeft > 0 ? (
-                <Text style={styles.goalPace}>{`Para llegar, ${formatPesos(progress.perDay)} al día. Tu día normal deja ${formatPesos(progress.normalDay)}.`}</Text>
+                // «Un día normal» solo con una semana de datos (2026-12-02): con un día no es un promedio.
+                <Text style={styles.goalPace}>{`Para llegar, ${formatPesos(progress.perDay)} al día.${Number(today.slice(8, 10)) >= 7 ? ` Un día normal ${g.kind === 'left' ? 'te quedan' : 'vendes'} ${formatPesos(progress.normalDay)}.` : ''}`}</Text>
               ) : null}
             </View>
           </Pressable>
@@ -168,7 +169,7 @@ export default function ActivityScreen() {
               const sel = f.key === filter;
               return (
                 <Pressable key={f.key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setFilter(f.key)} style={[styles.filter, sel && styles.filterSel]}>
-                  <Text style={[styles.filterText, sel && { color: colors.onPrimary }]}>{`${FILTER_LABEL[f.key]} ${f.n}`}</Text>
+                  <Text style={[styles.filterText, sel && { color: colors.primaryDark }]}>{`${FILTER_LABEL[f.key]} ${f.n}`}</Text>
                 </Pressable>
               );
             })}
@@ -201,7 +202,8 @@ export default function ActivityScreen() {
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     {i.value ? <Text style={[styles.itemValue, { color: look.value }]}>{i.value}</Text> : null}
-                    <Text style={[styles.itemTag, { backgroundColor: look.tint, color: look.ink }]}>{i.tag}</Text>
+                    {/* La etiqueta solo si dice algo nuevo (revisión UX: filas que repetían lo mismo) */}
+                    {!`${i.from} ${i.title}`.toLowerCase().includes(i.tag.toLowerCase()) ? <Text style={[styles.itemTag, { backgroundColor: look.tint, color: look.ink }]}>{i.tag}</Text> : null}
                   </View>
                 </Pressable>
               );
@@ -215,8 +217,9 @@ export default function ActivityScreen() {
             <Text style={styles.weekTitle}>Esta semana</Text>
             {weekLeft !== null ? (
               <View style={{ gap: 2 }}>
-                <Text style={styles.goalLabel}>Te quedaron</Text>
-                <Text style={styles.goalValue}>{formatPesos(weekLeft)}</Text>
+                {/* Una pérdida nunca en verde (2026-12-02): se dice en palabras y en rojo. */}
+                <Text style={styles.goalLabel}>{weekLeft < 0 ? 'Salió más de lo que entró' : 'Te quedaron'}</Text>
+                <Text style={[styles.goalValue, weekLeft < 0 && { color: colors.danger }]}>{formatPesos(Math.abs(weekLeft))}</Text>
                 <Text style={styles.goalSub}>{`Entró ${formatPesos(wk.current.entered ?? wk.current.sales_total)} · salió ${formatPesos(wk.current.out ?? wk.current.expenses_total)}`}</Text>
               </View>
             ) : null}
@@ -408,13 +411,13 @@ const styles = StyleSheet.create({
   goalEmpty: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.nightSoft },
   days: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  daySel: { backgroundColor: colors.primary, borderColor: colors.primary },
+  daySel: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   dayWeek: { fontSize: 11.5, fontFamily: fonts.ui.semibold, color: colors.muted },
   dayNum: { fontSize: 16, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  dayTextSel: { color: colors.onPrimary},
+  dayTextSel: { color: colors.primaryDark },
   filters: { gap: 6 },
   filter: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  filterSel: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterSel: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   filterText: { fontSize: 13, fontFamily: fonts.ui.extrabold, color: colors.ink },
   summary: { fontSize: 13, fontFamily: fonts.ui.semibold, color: colors.muted },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },

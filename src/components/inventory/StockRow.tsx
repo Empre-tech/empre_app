@@ -109,7 +109,7 @@ export function StockRow({ entityId, item, onChanged, onError, onEdit, onRetire 
               }}
               keyboardType="number-pad"
               placeholder="—"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={[styles.countInput, { maxWidth: 80 }]}
               accessibilityLabel={`Unidades por paca de ${item.name}`}
             />
@@ -166,7 +166,7 @@ function ExactControls({ entityId, item, onChanged, onError }: { entityId: strin
             onChangeText={setText}
             keyboardType="decimal-pad"
             placeholder="0"
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             style={styles.countInput}
             accessibilityLabel={`Cuántos ${item.name} hay`}
             autoFocus={item.status !== 'unknown'}

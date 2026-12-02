@@ -1,4 +1,4 @@
-import { CrownIcon } from '@/components/Icon';
+import { CrownIcon, Ionicons } from '@/components/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,14 +11,14 @@ import { colors, fonts, softShadow } from '@/theme';
 export type FinanceSpace = 'hoy' | 'plata' | 'cuentas' | 'rentabilidad';
 
 const SPACES: { key: FinanceSpace; label: string; flex: number }[] = [
-  { key: 'hoy', label: 'Hoy', flex: 3 },
-  { key: 'plata', label: 'Plata', flex: 3 },
+  { key: 'hoy', label: 'Resumen', flex: 3.8 },
+  { key: 'plata', label: 'Plata', flex: 2.8 },
   { key: 'cuentas', label: 'Cuentas', flex: 3.4 },
   { key: 'rentabilidad', label: 'Rentabilidad', flex: 4.6 },
 ];
 
 /** Lo que se repite arriba en cada espacio de Finanzas: de qué negocio, el título y los cuatro espacios. */
-export function FinanceTop({ entityId, space, title }: { entityId: string; space: FinanceSpace; title: string }) {
+export function FinanceTop({ entityId, space, title, onTitlePress, titleOpen }: { entityId: string; space: FinanceSpace; title: string; onTitlePress?: () => void; titleOpen?: boolean }) {
   const router = useRouter();
   const entity = useQuery({ queryKey: ['entity', entityId], queryFn: () => entitiesApi.get(entityId), enabled: Boolean(entityId), staleTime: 60_000 });
   // Base y Empre Pro: el diseño de Finance no cambia (usuario, 2026-11-17); solo el plan. En Base se usa Hoy; Plata,
@@ -44,14 +44,23 @@ export function FinanceTop({ entityId, space, title }: { entityId: string; space
     <View style={styles.top}>
       {/* Dictar y preguntar va en el botón Empre (abajo a la derecha), como en el resto de la app (2026-11-22). */}
       <SystemHead lead="Finanzas de" name={entity.data?.name} />
-      <SystemTitle>{title}</SystemTitle>
+      {onTitlePress ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${title}. Cambiar fechas`} accessibilityState={{ expanded: Boolean(titleOpen) }} onPress={onTitlePress} hitSlop={6} style={({ pressed }) => [styles.titleBtn, pressed && { opacity: 0.7 }]}>
+          <View style={{ flexShrink: 1 }}>
+            <SystemTitle>{title}</SystemTitle>
+          </View>
+          <Ionicons name={titleOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.ink} />
+        </Pressable>
+      ) : (
+        <SystemTitle>{title}</SystemTitle>
+      )}
       <View accessibilityRole="tablist" accessibilityLabel="Espacios de Finanzas" style={styles.spaces}>
         {SPACES.map((s) => {
           const on = s.key === space;
           return (
             <Pressable key={s.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${s.label}${plan.base && s.key !== 'hoy' ? '. Es de Empre Pro' : ''}`} onPress={() => go(s.key)} style={[styles.space, { flex: s.flex }, on && styles.spaceOn]}>
               <View style={styles.spaceIn}>
-                <Text style={[styles.spaceText, on && { color: colors.onPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                <Text style={[styles.spaceText, on && { color: colors.primaryDark }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {s.label}
                 </Text>
                 {plan.base && s.key !== 'hoy' ? <CrownIcon size={11} color={colors.muted} /> : null}
@@ -88,7 +97,8 @@ const styles = StyleSheet.create({
   mic: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...softShadow },
   spaces: { minHeight: 52, flexDirection: 'row', gap: 2, padding: 4, borderRadius: 16, backgroundColor: colors.surface, ...softShadow },
   space: { minWidth: 0, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, borderRadius: 12 },
-  spaceOn: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primary },
+  spaceOn: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.brandRefSoft },
+  titleBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%' },
   spaceText: { fontSize: 12.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
   spaceIn: { flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '100%' },
   // Dictar en Base: en gris con una corona pequeña; abre «Pásate a Empre Pro».

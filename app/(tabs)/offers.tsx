@@ -571,7 +571,7 @@ export default function OffersScreen() {
                 value={text}
                 onChangeText={setText}
                 placeholder={city ? `Busca ofertas en ${city}` : 'Busca ofertas: cortes, tenis, almuerzos…'}
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.placeholder}
                 style={styles.searchInput}
                 accessibilityLabel="Buscar en el catálogo y ofertas"
                 returnKeyType="search"
@@ -615,8 +615,8 @@ export default function OffersScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeTags} accessibilityLabel="Filtros puestos">
                 {tags.map((t) => (
                   <Pressable key={t.key} accessibilityRole="button" accessibilityLabel={`Quitar filtro ${t.label}`} onPress={t.onRemove} hitSlop={6} style={({ pressed }) => [styles.activeTag, pressed && { opacity: 0.8 }]}>
-                    <Text style={[styles.activeTagText, { color: colors.onPrimary }]}>{t.label}</Text>
-                    <Ionicons name="close" size={13} color={colors.onPrimary} />
+                    <Text style={[styles.activeTagText, { color: colors.primaryDark }]}>{t.label}</Text>
+                    <Ionicons name="close" size={13} color={colors.primaryDark} />
                   </Pressable>
                 ))}
                 {tags.length > 1 ? (
@@ -672,30 +672,16 @@ export default function OffersScreen() {
           </>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.vitrinaPills}>
-              {VITRINA_FILTERS.map((f) => {
-                const active = vitrinaFilter === f.key;
-                return (
-                  <Pressable
-                    key={f.key}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => setVitrinaFilter(f.key)}
-                    style={({ pressed }) => [styles.vitrinaPill, active && styles.vitrinaPillOn, pressed && styles.chipPressed]}
-                  >
-                    <Ionicons name={f.icon} size={14} color={colors.ink} />
-                    <Text style={[styles.vitrinaPillText, active && styles.vitrinaPillTextOn]}>{f.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats} accessibilityLabel="Categorías">
+              {/* Una sola fila de filtros (revisión UX 2026-12-02): «Abiertas ahora» + categorías, sin «Todas» repetido */}
+              <Chip label="Abiertas ahora" icon="time-outline" active={vitrinaFilter === 'open'} onPress={() => setVitrinaFilter(vitrinaFilter === 'open' ? 'all' : 'open')} />
               <Chip label="Todas" active={!catId} onPress={() => setCatId(undefined)} />
               {(categories.data ?? []).map((c) => (
                 <Chip key={c.id} label={c.name} icon={c.icon} active={catId === c.id} onPress={() => setCatId(catId === c.id ? undefined : c.id)} />
               ))}
             </ScrollView>
+            {/* Búsqueda sin resultados: arriba, para que el teclado no lo tape */}
+            {q && all.data && resultGroups.length === 0 && !all.isFetching && !askSearchQuery.isFetching ? <EmptyOffers searching /> : null}
           </>
         )}
 
@@ -995,7 +981,7 @@ export default function OffersScreen() {
                     ))}
                     {all.isFetchingNextPage || (all.isLoading && !all.data) ? [0, 1].map((i) => <SkeletonBlock key={`sk${i}`} height={98} borderRadius={radius.lg} />) : null}
                     {all.data && !all.hasNextPage && items.length > 0 && !(q && resultGroups.length) ? <Text style={styles.end}>{endText(city, zoneName)}</Text> : null}
-                    {all.data && (q ? resultGroups.length === 0 : items.length === 0) && !all.isFetching && !askSearchQuery.isFetching ? <EmptyOffers searching={Boolean(q || zoneId)} /> : null}
+                    {!q && all.data && items.length === 0 && !all.isFetching ? <EmptyOffers searching={Boolean(zoneId)} /> : null}
                     {all.isError && all.data ? (
                       <View style={styles.empty}>
                         <Text style={styles.emptyText}>No pudimos cargar más elementos.</Text>
@@ -1131,7 +1117,7 @@ const styles = StyleSheet.create({
   fieldBadge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.surface },
   fieldBadgeText: { fontFamily: fonts.ui.extrabold, fontSize: 10, color: '#FFFFFF' },
   activeTags: { gap: 8, paddingHorizontal: 20, alignItems: 'center' },
-  activeTag: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 17, backgroundColor: colors.primary },
+  activeTag: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 17, backgroundColor: colors.brandRefSoft, borderWidth: 1, borderColor: colors.primary },
   activeTagText: { fontFamily: fonts.ui.semibold, fontSize: 13, color: colors.ink },
   activeClear: { minHeight: 34, paddingHorizontal: 6, justifyContent: 'center' },
   activeClearText: { fontFamily: fonts.ui.semibold, fontSize: 13, color: colors.primaryDark },
@@ -1147,9 +1133,9 @@ const styles = StyleSheet.create({
   quietLine: { paddingHorizontal: 20, fontSize: 13, fontFamily: fonts.ui.medium, color: colors.muted },
   vitrinaPills: { gap: 8, paddingHorizontal: 20 },
   vitrinaPill: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  vitrinaPillOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  vitrinaPillOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   vitrinaPillText: { fontSize: 13, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  vitrinaPillTextOn: { color: colors.onPrimary},
+  vitrinaPillTextOn: { color: colors.primaryDark},
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   searchInput: { flex: 1, fontSize: 15, fontFamily: fonts.ui.medium, color: colors.ink, paddingVertical: 0 },
   mini: { position: 'absolute', left: 0, right: 0, zIndex: 5, height: MINI_H, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, backgroundColor: 'rgba(254,250,242,0.97)', borderBottomWidth: 1, borderBottomColor: colors.hairline },
@@ -1159,13 +1145,13 @@ const styles = StyleSheet.create({
   cats: { gap: 8, paddingHorizontal: 20, paddingTop: 2, paddingBottom: 4 },
   terms: { gap: 6, paddingHorizontal: 20, paddingBottom: spacing.sm },
   chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary, borderWidth: 1.5 },
-  chipSoftOn: { backgroundColor: colors.primary, borderColor: colors.primary, borderWidth: 1.5 },
+  chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary, borderWidth: 1.5 },
+  chipSoftOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary, borderWidth: 1.5 },
   chipPressed: { transform: [{ scale: 0.97 }] },
   chipActiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
   chipText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  chipOnText: { color: colors.onPrimary},
-  chipSoftText: { color: colors.onPrimary},
+  chipOnText: { color: colors.primaryDark},
+  chipSoftText: { color: colors.primaryDark },
   loc: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: 20, padding: spacing.md, borderRadius: 16, backgroundColor: colors.surface, ...softShadow },
   locText: { flex: 1, fontSize: 13, lineHeight: 18, fontFamily: fonts.ui.semibold, color: colors.muted },
   locBtn: { minHeight: 44, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.brandRef, justifyContent: 'center' },

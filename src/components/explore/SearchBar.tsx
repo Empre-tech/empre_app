@@ -65,7 +65,7 @@ export function SearchBar({ value, onChangeText, onOpenFilters, filterCount, com
             onFocusChange?.(false);
           }}
           placeholder={showTwoLevel ? '' : compact ? 'Busca negocios, ofertas o servicios…' : 'Busca un negocio, categoría o barrio'}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           style={[styles.input, showTwoLevel && styles.inputTransparent]}
           returnKeyType="search"
           onSubmitEditing={onSubmit}

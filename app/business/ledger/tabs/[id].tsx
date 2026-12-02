@@ -64,7 +64,7 @@ export default function TabsScreen() {
               onChangeText={setName}
               onSubmitEditing={() => open(name)}
               placeholder={tables ? suggestion : 'Nombre del cliente o «Silla 2»'}
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.input}
               maxLength={40}
               autoCapitalize="sentences"

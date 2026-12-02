@@ -1,3 +1,4 @@
+import { Ionicons } from '@/components/Icon';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useMemo } from 'react';
@@ -67,19 +68,25 @@ export default function CuentasScreen() {
   const [draft, setDraft] = useState('');
   const [reminded, setReminded] = useState<string[]>([]);
   const [flash, setFlash] = useState('');
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(''), 6000);
+    return () => clearTimeout(t);
+  }, [flash]);
   const setup = useFinanceSetup(entityId);
 
   const customers = useQuery({ queryKey: ['ledger', entityId, 'parties', 'customer', 'owing'], queryFn: () => ledgerApi.parties(entityId, { kind: 'customer', owing: '1' }), enabled: Boolean(entityId) });
   const suppliers = useQuery({ queryKey: ['ledger', entityId, 'parties', 'supplier', 'owing'], queryFn: () => ledgerApi.parties(entityId, { kind: 'supplier', owing: '1' }), enabled: Boolean(entityId) });
   const merged = (server: PartyBalance[] | undefined, k: PartyKind) =>
-    [...(server ?? []), ...setup.debts.filter((d) => d.kind === k).map((d) => ({ id: d.id, kind: k, name: d.name, phone: d.phone, balance: d.amount, oldest_at: d.at }) as PartyBalance)].sort((a, b) => (a.oldest_at ?? '9').localeCompare(b.oldest_at ?? '9'));
+    [...(server ?? []), ...setup.debts.filter((d) => d.kind === k).map((d) => ({ id: d.id, kind: k, name: d.name, phone: d.phone, balance: d.amount, oldest_at: d.at, undated: true }) as PartyBalance)].sort((a, b) => (a.oldest_at ?? '9').localeCompare(b.oldest_at ?? '9'));
   const owedToYou = useMemo(() => merged(customers.data, 'customer'), [customers.data, setup.debts]); // eslint-disable-line react-hooks/exhaustive-deps
   const youOwe = useMemo(() => merged(suppliers.data, 'supplier'), [suppliers.data, setup.debts]); // eslint-disable-line react-hooks/exhaustive-deps
   const isCustomer = kind === 'customer';
   const rows = isCustomer ? owedToYou : youOwe;
   const owedTotal = owedToYou.reduce((s, p) => s + p.balance, 0);
   const oweTotal = youOwe.reduce((s, p) => s + p.balance, 0);
-  const readings = cuentasReadings(owedToYou, oweTotal);
+  // «Qué cobrar primero» solo tiene sentido con dos o más deudores (2026-12-02).
+  const readings = owedToYou.length >= 2 ? cuentasReadings(owedToYou, oweTotal) : [];
   const aging = agingRows(rows);
   const agingTop = Math.max(1, ...aging.map((x) => x.total));
   const loading = customers.isLoading || suppliers.isLoading;
@@ -98,7 +105,7 @@ export default function CuentasScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]} refreshControl={<RefreshControl refreshing={customers.isRefetching} onRefresh={reload} />}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]} refreshControl={<RefreshControl refreshing={customers.isRefetching} onRefresh={reload} />}>
         <FinanceTop entityId={entityId} space="cuentas" title="Quién debe a quién" />
         {loading ? (
           <FinanceListSkeleton rows={4} withSummary />
@@ -175,12 +182,15 @@ export default function CuentasScreen() {
                       </View>
                       <View style={styles.partyActions}>
                         {isCustomer ? (
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Recordarle a ${item.name}`} onPress={() => openRemind(item)} style={styles.partyBtn}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={`Recordarle a ${item.name} por WhatsApp`} onPress={() => openRemind(item)} style={styles.partyBtn}>
+                            <Ionicons name="logo-whatsapp" size={16} color={colors.ink} />
                             <Text style={styles.partyBtnText}>Recordar</Text>
                           </Pressable>
                         ) : null}
-                        <Pressable accessibilityRole="button" accessibilityLabel={isCustomer ? `${item.name} ya me pagó` : `Abonarle a ${item.name}`} onPress={() => setPaying(item)} style={styles.partyBtn}>
-                          <Text style={styles.partyBtnText}>{isCustomer ? 'Ya me pagó' : 'Abonar'}</Text>
+                        {/* La acción principal en verde: es plata que entra (o una deuda que baja). */}
+                        <Pressable accessibilityRole="button" accessibilityLabel={isCustomer ? `${item.name} ya me pagó` : `Abonarle a ${item.name}`} onPress={() => setPaying(item)} style={[styles.partyBtn, styles.partyBtnMain]}>
+                          <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                          <Text style={[styles.partyBtnText, { color: '#FFFFFF' }]}>{isCustomer ? 'Ya me pagó' : 'Abonar'}</Text>
                         </Pressable>
                       </View>
                     </View>
@@ -190,7 +200,7 @@ export default function CuentasScreen() {
             </SystemSection>
             </Stage>
 
-            {isCustomer && rows.length > 0 ? (
+            {isCustomer && rows.length >= 2 ? (
               <Stage step={3}>
                 <SystemSection title="Cuánto llevan">
                   <SystemGroup>
@@ -213,9 +223,11 @@ export default function CuentasScreen() {
       <StatusCap />
 
       {flash ? (
-        <Text style={styles.flash} accessibilityLiveRegion="polite">
-          {flash}
-        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${flash} Toca para cerrar`} onPress={() => setFlash('')} style={[styles.flashBox, { bottom: insets.bottom + 92 }]}>
+          <Text style={styles.flash} accessibilityLiveRegion="polite">
+            {flash}
+          </Text>
+        </Pressable>
       ) : null}
 
       <PaySheet
@@ -223,12 +235,16 @@ export default function CuentasScreen() {
         onClose={() => setPaying(null)}
         onSave={(amount, method) => {
           if (!paying) return;
+          // Respuesta clara (2026-12-02): quién pagó y cuánto; si saldó, sale de la lista.
+          const first = paying.name.split(/\s+/)[0];
+          const all = amount >= paying.balance;
+          const said = all ? `✓ ${first} te pagó ${formatPesos(amount)}. Ya no te debe.` : `✓ ${first} abonó ${formatPesos(amount)}. Le quedan ${formatPesos(paying.balance - amount)}.`;
           if (isLocal(paying)) {
             reduceOpeningDebt(entityId, paying.id, amount);
-            setFlash(`Anotado · ${paying.name.split(/\s+/)[0]} · ${formatPesos(amount)}. Era de antes de Empre: no suma en Entró`);
+            setFlash(`${said} No suma como venta de hoy porque era una deuda vieja.`);
           } else {
             queuePayment(entityId, { client_id: newClientId(), party_id: paying.id, amount, method });
-            setFlash(`Guardado en Finanzas · ${paying.name.split(/\s+/)[0]} · ${formatPesos(amount)} · ${METHOD_LABEL[method]}`);
+            setFlash(`${said} · ${METHOD_LABEL[method]}`);
           }
           setPaying(null);
           // El saldo se actualiza cuando el abono llega al servidor (la cola invalida esta consulta).
@@ -338,9 +354,9 @@ function NoteSheet({ kind, onClose, onSave }: { kind: PartyKind | null; onClose:
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Cerrar" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <Text style={styles.sheetTitle}>{kind === 'customer' ? '¿Quién te debe?' : '¿A quién le debes?'}</Text>
-          <TextInput value={name} onChangeText={setName} placeholder="Nombre" placeholderTextColor={colors.muted} style={styles.input} autoFocus autoCapitalize="words" maxLength={80} accessibilityLabel="Nombre" />
+          <TextInput value={name} onChangeText={setName} placeholder="Nombre" placeholderTextColor={colors.placeholder} style={styles.input} autoFocus autoCapitalize="words" maxLength={80} accessibilityLabel="Nombre" />
           <AmountField value={amount} onChange={setAmount} />
-          {kind === 'customer' ? <TextInput value={phone} onChangeText={setPhone} placeholder="Celular, para recordarle (opcional)" placeholderTextColor={colors.muted} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular" /> : null}
+          {kind === 'customer' ? <TextInput value={phone} onChangeText={setPhone} placeholder="Celular, para recordarle (opcional)" placeholderTextColor={colors.placeholder} style={styles.input} keyboardType="phone-pad" maxLength={20} accessibilityLabel="Celular" /> : null}
           <Button title="Guardar" disabled={!name.trim() || amount <= 0} onPress={() => kind && onSave(kind, name.trim(), amount, phone.trim())} />
           <Text style={styles.sheetMeta}>Se guarda en este teléfono y no suma en tus ventas.</Text>
         </View>
@@ -354,7 +370,8 @@ const styles = StyleSheet.create({
   plain: { fontSize: 14.5, lineHeight: 20, fontFamily: fonts.ui.semibold, color: colors.muted },
   sides: { flexDirection: 'row', gap: 8 },
   side: { flex: 1, minWidth: 0, minHeight: 92, justifyContent: 'center', gap: 2, padding: 14, borderRadius: 20, backgroundColor: colors.surface, ...softShadow },
-  sideOn: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  // Tarjeta elegida: borde oscuro, sin el rosado de alerta (es plata a favor).
+  sideOn: { borderWidth: 2, borderColor: colors.ink },
   sideLabel: { fontSize: 12.5, fontFamily: fonts.ui.bold, color: colors.muted },
   sideValue: { fontSize: 28, lineHeight: 32, fontFamily: fonts.display.bold, color: colors.ink, fontVariant: ['tabular-nums'] },
   none: { minHeight: 58, paddingVertical: 18, fontSize: 14.5, fontFamily: fonts.ui.semibold, color: colors.muted },
@@ -362,9 +379,12 @@ const styles = StyleSheet.create({
   partyLine: { borderTopWidth: 1, borderTopColor: colors.selectedSoft },
   partyHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   partyActions: { flexDirection: 'row', gap: 8 },
-  partyBtn: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
+  partyBtn: { flex: 1, minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
+  partyBtnMain: { borderColor: colors.finance, backgroundColor: colors.finance },
   partyBtnText: { fontSize: 13, fontFamily: fonts.ui.extrabold, color: colors.ink },
-  flash: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, fontSize: 13, fontFamily: fonts.ui.semibold, color: colors.ink, backgroundColor: colors.financeSoft },
+  // El aviso flota sobre el botón Empre: antes quedaba tapado abajo.
+  flashBox: { position: 'absolute', left: 16, right: 16, padding: 14, borderRadius: 16, backgroundColor: colors.financeSoft, borderWidth: 1, borderColor: colors.finance, ...softShadow },
+  flash: { fontSize: 14, lineHeight: 19, fontFamily: fonts.ui.semibold, color: colors.ink },
   tabsInline: { flexDirection: 'row', gap: spacing.sm },
   msg: { minHeight: 110, paddingTop: spacing.sm, textAlignVertical: 'top' },
   screen: { flex: 1, backgroundColor: colors.bg },

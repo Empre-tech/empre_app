@@ -351,7 +351,7 @@ function Panel({ product, items, onClose }: Omit<Props, 'visible'>) {
             onSubmitEditing={submit}
             returnKeyType="send"
             placeholder={`Pregúntales a los ${n}…`}
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={colors.placeholder}
             style={styles.input}
             accessibilityLabel={`Pregunta para los ${n} negocios`}
           />

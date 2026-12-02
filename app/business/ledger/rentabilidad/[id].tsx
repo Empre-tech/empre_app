@@ -32,7 +32,7 @@ export default function RentabilidadScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + spacing.xxl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <FinanceTop entityId={entityId} space="rentabilidad" title="Qué te deja plata" />
         {q.isLoading ? (
           <FinanceHeroSkeleton bars={4} rows={4} />
@@ -54,14 +54,20 @@ function Full({ a, entityId, items }: { a: Analytics; entityId: string; items: I
   const c = a.current;
   const margin = Math.round((c.gross_margin / c.costed_revenue) * 100);
   const list = rankProducts(a.products, 'profit').filter((p) => p.profit !== null);
-  const shown = list.slice(0, 4);
-  const [sel, setSel] = useState(0);
-  const cur: ProductStat | undefined = shown[sel] ?? shown[0];
+  // Lista compacta (revisión 2026-12-02): una fila por producto con lo que dejó, el porcentaje y, debajo, a cuánto se
+  // vendió y cuánto costó por unidad. El detalle se abre en la misma fila. Los precios salen de lo cobrado de verdad
+  // (no del catálogo), así cuadran con Plata.
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? list : list.slice(0, 5);
+  const weak = list.filter((p) => (p.margin_pct ?? 0) < 15);
+  const [sel, setSel] = useState<number | null>(null);
   const top = Math.max(1, ...shown.map((p) => Math.abs(p.profit ?? 0)));
-  const item = cur ? items.find((i) => i.id === cur.ref || i.name === cur.name) : undefined;
-  const price = item?.price ?? (cur && cur.qty > 0 ? Math.round(cur.costed_revenue / cur.qty) : 0);
-  const cost = cur && cur.qty > 0 ? Math.round((cur.costed_revenue - (cur.profit ?? 0)) / cur.qty) : 0;
-  const costShare = price > 0 ? Math.min(100, Math.round((cost / price) * 100)) : 0;
+  const perUnit = (p: ProductStat) => {
+    const price = p.qty > 0 ? Math.round(p.costed_revenue / p.qty) : 0;
+    const cost = p.qty > 0 ? Math.round((p.costed_revenue - (p.profit ?? 0)) / p.qty) : 0;
+    return { price, cost };
+  };
+  void items;
   const readings = rentaReadings(a.products, a.uncosted_count, a.uncosted_revenue);
   const inv = a.inventory;
   const goCosts = () => router.push({ pathname: '/business/ledger/costs/[id]', params: { id: entityId } });
@@ -78,30 +84,38 @@ function Full({ a, entityId, items }: { a: Analytics; entityId: string; items: I
             </Text>
           </View>
           <Mini3 items={[['Vendiste', formatPesos(c.costed_revenue)], ['Te costó', formatPesos(c.costed_revenue - c.gross_margin)], ['Te dejó', formatPesos(c.gross_margin)]]} />
-          {a.uncosted_revenue > 0 ? <Text style={styles.note}>Sobre {formatPesos(c.costed_revenue)} de tus {formatPesos(c.sales_total)}: a lo demás le falta el costo.</Text> : null}
+          {/* Por qué puede no cuadrar con Plata: otro periodo y solo lo que tiene costo. */}
+          <Text style={styles.note}>{a.uncosted_revenue > 0 ? `Últimos 30 días. Sobre ${formatPesos(c.costed_revenue)} de tus ${formatPesos(c.sales_total)} en ventas: a lo demás le falta el costo.` : 'Últimos 30 días, con lo que te costó cada producto.'}</Text>
         </View>
       </Stage>
 
       <Stage step={1}>
-        <SystemSection title="Lo que más te deja" link={list.length > 4 ? 'Ver todos' : undefined} onLink={() => goDetail('products')}>
+        <SystemSection title="Lo que más te deja" link={list.length > 5 ? (showAll ? 'Ver menos' : `Ver todos (${list.length})`) : undefined} onLink={() => setShowAll((v) => !v)}>
           <View style={styles.listCard}>
             {shown.map((p, i) => {
               const on = i === sel;
               const v = p.profit ?? 0;
+              const u = perUnit(p);
+              const qty = String(Math.round(p.qty * 10) / 10).replace('.', ',');
               return (
-                <Pressable key={p.ref} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setSel(i)} style={[styles.row, on && styles.rowOn, i > 0 && !on && styles.rowLine]}>
+                <Pressable key={p.ref} accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setSel(on ? null : i)} style={[styles.row, on && styles.rowOn, i > 0 && styles.rowLine]}>
                   <View style={styles.rowHead}>
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {p.name}
                     </Text>
-                    <Text style={[styles.rowValue, v < 0 && { color: colors.warning }]}>{v < 0 ? `−${formatPesos(-v)}` : formatPesos(v)}</Text>
+                    <Text style={[styles.rowValue, v < 0 && { color: colors.danger }]}>{`${v < 0 ? `−${formatPesos(-v)}` : formatPesos(v)} · ${Math.round(p.margin_pct ?? 0)} %`}</Text>
                   </View>
-                  <View style={styles.track}>
-                    <AnimatedFill pct={(Math.abs(v) / top) * 100} color={on ? colors.ink : '#8E929A'} delay={i * 35} style={styles.fill} />
-                  </View>
-                  <Text style={styles.note}>
-                    {String(Math.round(p.qty * 10) / 10).replace('.', ',')} vendidos · te deja {Math.round(p.margin_pct ?? 0)} %
-                  </Text>
+                  {shown.length > 1 ? (
+                    <View style={styles.track}>
+                      <AnimatedFill pct={(Math.abs(v) / top) * 100} color={v < 0 ? colors.danger : colors.finance} delay={i * 35} style={styles.fill} />
+                    </View>
+                  ) : null}
+                  <Text style={styles.note}>{`Lo vendes a ${formatPesos(u.price)} · te cuesta ${formatPesos(u.cost)} · ${qty} vendidos`}</Text>
+                  {on ? (
+                    <View style={styles.detail}>
+                      <Mini3 items={[['Por unidad te queda', u.price - u.cost < 0 ? `−${formatPesos(u.cost - u.price)}` : formatPesos(u.price - u.cost)], ['En total te dejó', formatPesos(v)], ['De cada $100', `$${Math.round(p.margin_pct ?? 0)}`]]} />
+                    </View>
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -109,17 +123,26 @@ function Full({ a, entityId, items }: { a: Analytics; entityId: string; items: I
         </SystemSection>
       </Stage>
 
-      {cur ? (
+      {weak.length > 0 && list.length > 1 ? (
         <Stage step={2}>
-          <View style={styles.card} accessibilityLiveRegion="polite">
-            <Text style={styles.detailTitle}>
-              {cur.name}: te deja {Math.round(cur.margin_pct ?? 0)} %
-            </Text>
-            <View style={[styles.split, { backgroundColor: colors.finance }]}>
-              <AnimatedFill pct={costShare} color="#CBCED4" style={{ height: '100%' }} />
+          <SystemSection title="Lo que menos te deja">
+            <View style={styles.listCard}>
+              {weak.slice(0, 5).map((p, i) => {
+                const u = perUnit(p);
+                return (
+                  <View key={p.ref} style={[styles.row, i > 0 && styles.rowLine]}>
+                    <View style={styles.rowHead}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      <Text style={[styles.rowValue, { color: (p.profit ?? 0) < 0 ? colors.danger : colors.warning }]}>{`${Math.round(p.margin_pct ?? 0)} %`}</Text>
+                    </View>
+                    <Text style={styles.note}>{(p.profit ?? 0) < 0 ? `Lo vendes a ${formatPesos(u.price)} y te cuesta ${formatPesos(u.cost)}: pierdes en cada uno. Revisa el precio o el costo.` : `Te deja poco: de cada $100 te quedan $${Math.round(p.margin_pct ?? 0)}. Revisa el precio o el costo.`}</Text>
+                  </View>
+                );
+              })}
             </View>
-            <Mini3 items={[['Lo cobras', formatPesos(price)], ['Te cuesta', formatPesos(cost)], ['Te queda', price - cost < 0 ? `−${formatPesos(cost - price)}` : formatPesos(price - cost)]]} />
-          </View>
+          </SystemSection>
         </Stage>
       ) : null}
 
@@ -196,7 +219,9 @@ const styles = StyleSheet.create({
   body2: { fontSize: 14.5, lineHeight: 20, fontFamily: fonts.ui.semibold, color: colors.muted },
   listCard: { paddingVertical: 4, paddingHorizontal: 8, borderRadius: 20, backgroundColor: colors.surface, ...softShadow },
   row: { gap: 6, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 12 },
-  rowOn: { backgroundColor: colors.primarySoft },
+  // Abierto, en gris claro: el rosado se leía como alerta sobre lo que más deja.
+  rowOn: { backgroundColor: colors.well },
+  detail: { paddingTop: 6 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.selectedSoft, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   rowTitle: { flex: 1, minWidth: 0, fontSize: 14.5, fontFamily: fonts.ui.extrabold, color: colors.ink },

@@ -266,7 +266,7 @@ export default function AgentBookingScreen() {
               value={draft}
               onChangeText={setDraft}
               placeholder="Pídele algo a Agent"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               accessibilityLabel="Mensaje para Empre Agent"
               onSubmitEditing={sendFreeText}
               returnKeyType="send"

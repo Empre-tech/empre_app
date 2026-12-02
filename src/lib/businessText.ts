@@ -125,17 +125,46 @@ export interface Understood {
   categoryId: string | null;
   categoryName: string | null;
   hours: ParsedHours | null;
+  /** El WhatsApp o celular, si lo dijo («300 123 4567»). */
+  phone: string | null;
+  /** Si dijo que hace domicilios. */
+  delivery: boolean;
+  /** El barrio o la zona, si lo dijo («en Taganga», «en el centro»). */
+  zone: string | null;
   chips: { k: string; v: string }[];
+  /** Lo que falta para que lo encuentren y le escriban (revisión 2026-12-02). */
+  missing: ('Zona' | 'Horario' | 'WhatsApp' | 'Domicilios')[];
+}
+
+/** El celular colombiano que dijo, en 10 dígitos («300 123 4567», «+57 3001234567»). */
+export function guessPhone(text: string): string | null {
+  const m = text.replace(/[\s.-]/g, '').match(/(?:\+?57)?(3\d{9})/);
+  return m ? m[1] : null;
+}
+
+/** La zona: «en Taganga», «en el centro», «barrio Manga». No toma «en línea» ni «en casa». */
+export function guessZone(text: string): string | null {
+  const m = text.match(/(?:barrio|sector)\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)?)/) ?? text.match(/\ben\s+(el\s+centro|[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)?)/);
+  if (!m) return null;
+  const z = m[1].trim();
+  return /^(l[ií]nea|casa|internet)$/i.test(z) ? null : z.charAt(0).toLocaleUpperCase('es') + z.slice(1);
 }
 
 export function understandBusiness<T extends { id: string; name: string }>(text: string, categories: T[]): Understood {
   const cat = guessCategory(text, categories);
   const hours = parseHours(text);
   const name = guessName(text);
+  const phone = guessPhone(text);
+  const delivery = /domicili/i.test(text);
+  const zone = guessZone(text);
   const chips = [
     ...(name ? [{ k: 'Nombre', v: name }] : []),
     ...(cat ? [{ k: 'Tipo', v: cat.name }] : []),
+    ...(zone ? [{ k: 'Zona', v: zone }] : []),
     ...(hours ? [{ k: 'Horario', v: hours.text }] : []),
+    ...(phone ? [{ k: 'WhatsApp', v: phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') }] : []),
+    ...(delivery ? [{ k: 'Domicilios', v: 'Sí' }] : []),
   ];
-  return { name, categoryId: cat?.id ?? null, categoryName: cat?.name ?? null, hours, chips };
+  const missing = [...(zone ? [] : ['Zona' as const]), ...(hours ? [] : ['Horario' as const]), ...(phone ? [] : ['WhatsApp' as const]), ...(delivery ? [] : ['Domicilios' as const])];
+  return { name, categoryId: cat?.id ?? null, categoryName: cat?.name ?? null, hours, phone, delivery, zone, chips, missing };
 }

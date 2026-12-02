@@ -78,7 +78,7 @@ function CostRow({ entityId, item }: { entityId: string; item: ItemCost }) {
           }}
           keyboardType="number-pad"
           placeholder="Costo"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           style={styles.input}
           accessibilityLabel={`Costo de ${item.name}`}
           maxLength={10}

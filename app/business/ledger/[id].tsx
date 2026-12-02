@@ -56,6 +56,7 @@ export default function LedgerHome() {
   const parked = useParkedSales(entityId);
   // Por defecto, hoy; el dueño puede ver otro rango (2026-11-22): 7 días, 30 días, el mes o fechas a elección.
   const [range, setRange] = useState<DateRange>(() => presetRange('today', today));
+  const [rangeRow, setRangeRow] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(false);
   const dayRange = range;
   const isToday = range.from === today && range.to === today;
@@ -202,10 +203,10 @@ export default function LedgerHome() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        <FinanceTop entityId={entityId} space="hoy" title={isToday ? `Hoy, ${todayTitle(today)}` : rangeTitle(range, today)} />
-        {/* Ver otro rango de tiempo, no solo el día */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rangeRow}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        <FinanceTop entityId={entityId} space="hoy" title={isToday ? `Hoy, ${todayTitle(today)}` : rangeTitle(range, today)} onTitlePress={() => setRangeRow((v) => !v)} titleOpen={rangeRow} />
+        {/* Ver otro rango de tiempo: se abre tocando el título (revisión UX 2026-12-02) */}
+        {rangeRow ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rangeRow}>
           {RANGE_CHIPS.map(([key, label]) => {
             const on = range.preset === key && range.from === presetRange(key, today).from && range.to === presetRange(key, today).to;
             return (
@@ -215,10 +216,10 @@ export default function LedgerHome() {
             );
           })}
           <Pressable accessibilityRole="button" accessibilityState={{ selected: range.preset === 'custom' }} onPress={() => setRangeOpen(true)} style={[styles.rangeChip, range.preset === 'custom' && styles.rangeChipOn]}>
-            <Ionicons name="calendar-outline" size={14} color={range.preset === 'custom' ? colors.onPrimary : colors.ink} />
+            <Ionicons name="calendar-outline" size={14} color={range.preset === 'custom' ? colors.primaryDark : colors.ink} />
             <Text style={[styles.rangeChipText, range.preset === 'custom' && styles.rangeChipTextOn]}>Elegir fechas</Text>
           </Pressable>
-        </ScrollView>
+        </ScrollView> : null}
       <RangeSheet visible={rangeOpen} value={range} onApply={setRange} onClose={() => setRangeOpen(false)} />
       {goPro.sheet}
 
@@ -466,9 +467,9 @@ const RANGE_CHIPS: [Exclude<Preset, 'custom'>, string][] = [
 const styles = StyleSheet.create({
   rangeRow: { gap: 8, paddingVertical: 2, paddingRight: 8 },
   rangeChip: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg },
-  rangeChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  rangeChipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   rangeChipText: { fontSize: 13.5, fontFamily: fonts.ui.semibold, color: colors.ink },
-  rangeChipTextOn: { color: colors.onPrimary },
+  rangeChipTextOn: { color: colors.primaryDark },
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { paddingHorizontal: 20, gap: 24 },
   main: { borderRadius: 20, overflow: 'hidden', backgroundColor: colors.surface, ...softShadow },

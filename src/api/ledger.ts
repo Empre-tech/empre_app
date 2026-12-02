@@ -28,6 +28,8 @@ export interface PartyBalance extends Party {
   balance: number;
   /** Desde cuándo está pendiente. */
   oldest_at?: string;
+  /** Deuda de antes de Empre (nota en el teléfono): no tiene fecha real. */
+  undated?: boolean;
 }
 
 export interface SaleLine {

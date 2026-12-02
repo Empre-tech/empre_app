@@ -61,7 +61,7 @@ export default function SuppliersScreen() {
         ) : (
           <Button title="Nuevo proveedor" onPress={() => setEditing('new')} />
         )}
-        {(list.data?.length ?? 0) > 5 ? <TextInput value={q} onChangeText={setQ} placeholder="Buscar por nombre o celular" placeholderTextColor={colors.muted} style={styles.input} accessibilityLabel="Buscar proveedor" /> : null}
+        {(list.data?.length ?? 0) > 5 ? <TextInput value={q} onChangeText={setQ} placeholder="Buscar por nombre o celular" placeholderTextColor={colors.placeholder} style={styles.input} accessibilityLabel="Buscar proveedor" /> : null}
         {list.isLoading ? (
           <ActivityIndicator color={colors.primary} />
         ) : list.isError ? (
@@ -138,9 +138,9 @@ function SupplierForm({ entityId, initial, onDone, onCancel }: { entityId: strin
   return (
     <View style={styles.card}>
       <Text style={styles.name}>{initial ? 'Editar proveedor' : 'Nuevo proveedor'}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Nombre (Alpina, Distribuidora El Sol…)" placeholderTextColor={colors.muted} autoCapitalize="words" autoFocus={!initial} maxLength={80} style={styles.input} accessibilityLabel="Nombre del proveedor" />
-      <TextInput value={phone} onChangeText={setPhone} placeholder="Celular de WhatsApp" placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del proveedor" />
-      <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): qué te vende, cuándo pasa" placeholderTextColor={colors.muted} maxLength={120} style={styles.input} accessibilityLabel="Nota sobre el proveedor" />
+      <TextInput value={name} onChangeText={setName} placeholder="Nombre (Alpina, Distribuidora El Sol…)" placeholderTextColor={colors.placeholder} autoCapitalize="words" autoFocus={!initial} maxLength={80} style={styles.input} accessibilityLabel="Nombre del proveedor" />
+      <TextInput value={phone} onChangeText={setPhone} placeholder="Celular de WhatsApp" placeholderTextColor={colors.placeholder} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del proveedor" />
+      <TextInput value={note} onChangeText={setNote} placeholder="Nota (opcional): qué te vende, cuándo pasa" placeholderTextColor={colors.placeholder} maxLength={120} style={styles.input} accessibilityLabel="Nota sobre el proveedor" />
       {err ? <Text style={styles.error}>{err}</Text> : null}
       <Button title="Guardar" onPress={() => save.mutate()} loading={save.isPending} />
       <Button title="Cancelar" variant="ghost" onPress={onCancel} />

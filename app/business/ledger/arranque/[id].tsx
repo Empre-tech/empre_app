@@ -53,7 +53,7 @@ export default function ArranqueScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]}>
         <SystemHead lead="Finanzas" name="Para empezar" />
         {!done ? (
           <>
@@ -68,7 +68,7 @@ export default function ArranqueScreen() {
             </Text>
             <Text style={styles.why}>{q.why}</Text>
             <View style={styles.field}>
-              {step === 1 ? <TextInput value={debtName} onChangeText={setDebtName} placeholder="Quién" placeholderTextColor={colors.muted} autoCapitalize="words" maxLength={80} accessibilityLabel="Quién te debe" style={styles.input} /> : null}
+              {step === 1 ? <TextInput value={debtName} onChangeText={setDebtName} placeholder="Quién" placeholderTextColor={colors.placeholder} autoCapitalize="words" maxLength={80} accessibilityLabel="Quién te debe" style={styles.input} /> : null}
               {step === 0 ? <AmountField value={cash ?? 0} onChange={setCash} autoFocus /> : step === 1 ? <AmountField value={debtAmount} onChange={setDebtAmount} /> : <AmountField value={monthly ?? 0} onChange={setMonthly} autoFocus />}
             </View>
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !valid }} disabled={!valid} onPress={next} style={[styles.red, !valid && styles.redOff]}>

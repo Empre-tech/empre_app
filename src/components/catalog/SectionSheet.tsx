@@ -102,7 +102,7 @@ function SectionBody({ visible, entityId, kind, value, onPick, onClose }: Props)
                 setError(null);
               }}
               placeholder="Buscar sección"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.searchInput}
               maxLength={40}
               autoCapitalize="sentences"

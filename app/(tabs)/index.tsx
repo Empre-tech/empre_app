@@ -53,6 +53,9 @@ function whenLabel(iso: string, now: number): string {
  * con cuándo cierra, una línea hacia Ofertas y, al bajar, el muro. Empre AI sigue en el botón Empre. Con pocos datos
  * cada parte se esconde (buscar y el mapa siempre están): nunca se rellena con datos inventados.
  */
+/** Hasta dónde es «cerca» en el Inicio. */
+const NEAR_KM = 30;
+
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -99,7 +102,10 @@ export default function HomeScreen() {
   const market = useQuery({ queryKey: ['home-market', ...placeKey], queryFn: () => offersApi.market(place), staleTime: 60_000 });
   const news = useQuery({ queryKey: ['novedades'], queryFn: novedadesApi.list, enabled: signedIn, staleTime: 60_000 });
 
-  const nearBizList = useMemo(() => (open.data?.items ?? []).slice(0, 6), [open.data]);
+  // «Cerca» de verdad (2026-12-02): el servidor devuelve todos ordenados por distancia, incluso a 8.000 km. Con tu
+  // ubicación se queda lo que está a menos de 30 km; sin ella, todo (no hay con qué medir).
+  const nearItems = useMemo(() => (open.data?.items ?? []).filter((b) => !center || b.distance_meters == null || b.distance_meters <= NEAR_KM * 1000), [open.data, center]);
+  const nearBizList = useMemo(() => nearItems.slice(0, 6), [nearItems]);
   const catalogQueries = useQueries({
     queries: nearBizList.map((b) => ({
       queryKey: ['catalog', b.id],
@@ -122,13 +128,13 @@ export default function HomeScreen() {
     const raw = d ? [...(d.featured ? [d.featured] : []), ...d.near, ...d.trending, ...d.for_you.items, ...d.searched.items] : [];
     const seen = new Set<string>();
     const unique = raw.filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
-    return mergeCatalogIntoMarket(unique, open.data?.items ?? [], catalogsByEntity, (id?: string) => (id ? mediaUrl(id) : undefined));
-  }, [market.data, open.data, catalogsByEntity]);
+    return mergeCatalogIntoMarket(unique, nearItems, catalogsByEntity, (id?: string) => (id ? mediaUrl(id) : undefined));
+  }, [market.data, nearItems, catalogsByEntity]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0];
   const zoneName = zone?.name ?? (market.data?.zone || null);
 
-  const discovery = useMemo(() => open.data?.items ?? [], [open.data]);
+  const discovery = nearItems;
   const openNear = useMemo(() => discovery.filter((b) => b.is_open_now), [discovery]);
   const mapItems = useMemo(() => openNear.filter((b) => b.latitude && b.longitude).slice(0, 8), [openNear]);
   // Las categorías de arriba: solo las que tienen negocios cerca, juntadas por su dibujo, con el número real.
@@ -231,7 +237,7 @@ export default function HomeScreen() {
               <Avatar uri={user?.profile_picture_url} name={user?.name ?? 'Tú'} size={40} />
             </Pressable>
             <View style={styles.zone}>
-              <ZoneButton lead={zone ? 'Estás viendo' : 'Estás en'} name={zoneName ?? (coords ? 'Cerca de ti' : 'Tu ciudad')} open={zonesOpen} disabled={zones.length === 0} onPress={() => setZonesOpen((v) => !v)} />
+              <ZoneButton lead={market.data?.city ? `${zone ? 'Estás viendo' : 'Estás en'} · ${market.data.city}` : zone ? 'Estás viendo' : 'Estás en'} name={zoneName ?? (coords ? 'Cerca de ti' : 'Tu ciudad')} open={zonesOpen} disabled={zones.length === 0} onPress={() => setZonesOpen((v) => !v)} />
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={unseen.length ? `Novedades: ${unseen.length} sin ver` : 'Novedades: estás al día'} hitSlop={6} onPress={() => router.push('/novedades')} style={styles.bell}>
               <Ionicons name="notifications-outline" size={20} color={colors.ink} />
@@ -338,6 +344,9 @@ export default function HomeScreen() {
                 {nearCount > 1 ? <Text style={styles.secCount}>{`${nearCount} negocios`}</Text> : null}
               </View>
               <PuertaMapa items={mapItems} center={center} openCount={openNear.length} ticker={[]} whenOf={(iso) => whenLabel(iso, now)} onExplore={openExplore} />
+              {nearCount === 0 && (open.data?.items?.length ?? 0) > 0 ? (
+                <Text style={styles.loadingText}>Todavía no hay negocios de Empre a menos de 30 km. Cuando se sumen, salen aquí; mientras tanto, mira el mapa.</Text>
+              ) : null}
             </View>
           )}
 

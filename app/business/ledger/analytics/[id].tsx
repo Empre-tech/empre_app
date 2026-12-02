@@ -43,7 +43,7 @@ export default function AnalyticsScreen() {
   return (
     <View style={styles.screen}>
       {q.isFetching && Boolean(a) ? <UpdatingBar /> : null}
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + spacing.xxl }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110 }]} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <View style={styles.top}>
           <SystemHead lead="Análisis de" name={entity.data?.name} />
           <SystemTitle>{DETAIL_TITLE[detail]}</SystemTitle>

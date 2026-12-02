@@ -510,7 +510,7 @@ function SheetContent({ item, onClose, pool, onPick }: { item: MarketItem; onClo
                   onSubmitEditing={() => void submitCustomQuestion()}
                   returnKeyType="send"
                   placeholder="Haz una pregunta rápida (ej. ¿tienen turno hoy?)..."
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.placeholder}
                   style={styles.aiInput}
                 />
                 <Pressable

@@ -89,7 +89,7 @@ export default function DeclineScreen() {
           value={note}
           onChangeText={setNote}
           placeholder="Mensaje para el cliente (opcional)"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           maxLength={200}
           style={styles.input}
         />
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   proposeText: { fontSize: 13, fontFamily: fonts.ui.medium, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 46, paddingHorizontal: spacing.lg, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.well },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   chipText: { fontSize: 14, fontFamily: fonts.ui.semibold, color: colors.ink },
-  chipTextOn: { color: colors.onPrimary},
+  chipTextOn: { color: colors.primaryDark},
 });

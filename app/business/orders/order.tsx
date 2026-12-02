@@ -324,7 +324,7 @@ function SendSheet({ visible, pickOnly, entityId, order: o, business, onClose, o
             ) : draft !== null ? (
               <View style={{ gap: spacing.sm }}>
                 <Text style={styles.cardTitle}>{`Nuevo proveedor: ${draft}`}</Text>
-                <TextInput value={phone} onChangeText={setPhone} placeholder="Celular de WhatsApp" placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del proveedor" />
+                <TextInput value={phone} onChangeText={setPhone} placeholder="Celular de WhatsApp" placeholderTextColor={colors.placeholder} keyboardType="phone-pad" maxLength={20} style={styles.input} accessibilityLabel="Celular del proveedor" />
                 <Text style={styles.muted}>{phoneProblem(phone) ?? 'Le mandarás la lista a este número.'}</Text>
                 {err ? <Text style={styles.error}>{err}</Text> : null}
                 <View style={styles.wrap}>

@@ -162,7 +162,7 @@ function SheetBody({ data, start, onClose, handlers }: { data: AnswerData; start
               onSubmitEditing={submit}
               returnKeyType="send"
               placeholder="Pregunta otra cosa"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.input}
               accessibilityLabel="Escribe tu pregunta"
               maxLength={200}

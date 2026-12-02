@@ -228,7 +228,7 @@ export function BookingSheet({ visible, entityId, entityName, summary, onClose, 
                   value={note}
                   onChangeText={setNote}
                   placeholder="Nota para el negocio (opcional)"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.placeholder}
                   maxLength={300}
                   style={styles.note}
                 />

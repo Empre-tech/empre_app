@@ -42,7 +42,13 @@ export const HomeSearchBar = forwardRef<TextInput, {
   return (
     <View style={styles.barRow}>
       <View style={[styles.bar, active && styles.barActive]}>
-        <Ionicons name="search" size={20} color={colors.ink} />
+        {active ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={onCancel} hitSlop={8} style={styles.back}>
+            <Ionicons name="chevron-back" size={21} color={colors.ink} />
+          </Pressable>
+        ) : (
+          <Ionicons name="search" size={20} color={colors.muted} />
+        )}
         <TextInput
           ref={ref}
           value={value}
@@ -63,15 +69,10 @@ export const HomeSearchBar = forwardRef<TextInput, {
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel="Preguntarle a Empre AI hablando" onPress={() => router.push({ pathname: '/ask', params: { voice: '1' } })} hitSlop={4} style={styles.mic}>
-            <Ionicons name="mic-outline" size={17} color={colors.onPrimary} />
+            <Ionicons name="mic-outline" size={20} color={colors.muted} />
           </Pressable>
         )}
       </View>
-      {active ? (
-        <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={6} style={styles.cancel}>
-          <Text style={styles.cancelText}>Cancelar</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 });
@@ -183,24 +184,17 @@ export function HomeSearchPanel({
   return (
     <View style={styles.panel}>
       {cat ? (
-        <View style={styles.chips}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${cat.label}`} onPress={() => onCat(null)} style={[styles.chip, styles.chipOn]}>
-            <Text style={[styles.chipText, styles.chipTextOn]}>{cat.label}</Text>
-            <Ionicons name="close" size={14} color={colors.onPrimary} />
+        <View style={styles.catHead}>
+          <CategoryIllustration k={cat.key} size={26} />
+          <Text style={styles.catTitle} numberOfLines={1}>{cat.label}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${cat.label}`} onPress={() => onCat(null)} hitSlop={6} style={({ pressed }) => [styles.catClear, pressed && styles.pressed]}>
+            <Text style={styles.link}>Ver todo</Text>
           </Pressable>
         </View>
       ) : null}
       <View style={styles.group}>
-        <Text style={styles.eyebrow}>PRODUCTOS Y SERVICIOS</Text>
-        {items.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : null}
-        {!items.isLoading && !list.length ? <Text style={styles.empty}>No encontramos productos ni servicios con «{term}».</Text> : null}
-        {list.slice(0, 12).map((it) => (
-          <ItemRow key={it.id} it={it} onPress={() => { if (typed) remember(typed); router.push({ pathname: '/business/product', params: { entityId: it.entity_id, itemId: it.id } }); }} />
-        ))}
-      </View>
-      <View style={styles.group}>
         <Text style={styles.eyebrow}>NEGOCIOS</Text>
-        {!businesses.length ? <Text style={styles.empty}>Ningún negocio cerca coincide.</Text> : null}
+        {!businesses.length ? <Text style={styles.empty}>{cat ? `Todavía no hay negocios de ${cat.label.toLowerCase()} cerca de ti.` : 'Ningún negocio cerca coincide.'}</Text> : null}
         {businesses.map((b) => (
           <Pressable key={b.id} accessibilityRole="button" onPress={() => { if (typed) remember(typed); onOpenBusiness(b); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
             <View style={styles.thumb}>
@@ -214,6 +208,14 @@ export function HomeSearchPanel({
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.placeholder} />
           </Pressable>
+        ))}
+      </View>
+      <View style={styles.group}>
+        <Text style={styles.eyebrow}>PRODUCTOS Y SERVICIOS</Text>
+        {items.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginVertical: 12 }} /> : null}
+        {!items.isLoading && !list.length ? <Text style={styles.empty}>{cat ? (businesses.length ? 'Estos negocios aún no han subido productos que coincidan. Entra a verlos.' : `Aún no hay productos de ${cat.label.toLowerCase()} publicados cerca.`) : `No encontramos productos ni servicios con «${term}».`}</Text> : null}
+        {list.slice(0, 12).map((it) => (
+          <ItemRow key={it.id} it={it} onPress={() => { if (typed) remember(typed); router.push({ pathname: '/business/product', params: { entityId: it.entity_id, itemId: it.id } }); }} />
         ))}
       </View>
     </View>
@@ -242,9 +244,11 @@ const styles = StyleSheet.create({
   barActive: { borderColor: colors.ink, borderWidth: 1.5, backgroundColor: colors.bg },
   input: { flex: 1, minWidth: 0, fontSize: 15.5, fontFamily: fonts.ui.medium, color: colors.ink, paddingVertical: 10 },
   iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  mic: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  cancel: { paddingVertical: 8, paddingHorizontal: 4 },
-  cancelText: { fontSize: 14.5, fontFamily: fonts.ui.semibold, color: colors.ink },
+  mic: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },
+  catHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  catTitle: { flex: 1, minWidth: 0, fontSize: 20, fontFamily: fonts.ui.bold, color: colors.ink },
+  catClear: { paddingVertical: 6, paddingHorizontal: 4 },
   panel: { gap: spacing.lg, paddingTop: spacing.md },
   group: { gap: 6 },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -258,9 +262,9 @@ const styles = StyleSheet.create({
   thumb: { width: 44, height: 44, borderRadius: radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.well },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 19, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   chipText: { fontSize: 13.5, fontFamily: fonts.ui.semibold, color: colors.ink },
-  chipTextOn: { color: colors.onPrimary },
+  chipTextOn: { color: colors.primaryDark },
   empty: { fontSize: 14, fontFamily: fonts.ui.medium, color: colors.muted, paddingVertical: 6 },
   pressed: { opacity: 0.75 },
 });

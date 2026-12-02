@@ -57,7 +57,7 @@ export function OrderReview({
                   value={phone}
                   onChangeText={(v) => setPhones((p) => ({ ...p, [g.key]: v }))}
                   placeholder={`Celular de ${(g.name ?? '').split(' ')[0]} (opcional)`}
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.placeholder}
                   keyboardType="phone-pad"
                   maxLength={20}
                   style={styles.input}

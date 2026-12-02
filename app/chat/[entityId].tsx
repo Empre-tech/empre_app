@@ -777,7 +777,7 @@ export default function ChatScreen() {
               if (error) setError(null);
             }}
             placeholder={sentByEntity ? 'Escribe un mensaje' : `Escríbele a ${businessName}…`}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             style={styles.input}
             multiline
             maxLength={CHAT_MAX_CONTENT_CHARS}

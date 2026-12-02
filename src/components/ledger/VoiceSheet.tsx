@@ -974,7 +974,7 @@ export function VoiceSheet({
                     value={text}
                     onChangeText={setText}
                     placeholder={isSearch ? 'Ej: Comida rápida abierta ahora con oferta…' : `Por ejemplo: ${examples[0]}…`}
-                    placeholderTextColor={colors.faint}
+                    placeholderTextColor={colors.placeholder}
                     style={styles.stageInput}
                     multiline
                     maxLength={400}
@@ -1247,7 +1247,7 @@ function StockCard({ entityId, heard, action: a, problem, onChange, onRemove }: 
               onChangeText={(v) => onChange({ counted: v.trim() === '' ? undefined : Number(v.replace(',', '.')) || 0 })}
               keyboardType="decimal-pad"
               placeholder="¿Cuántos hay?"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.moveInput}
               accessibilityLabel="Cuántos hay"
             />
@@ -1300,7 +1300,7 @@ function MoveCard({ action: a, move, problem, onChange, onRemove }: { action: Vo
       {needsCount ? (
         <View style={{ gap: spacing.xs }}>
           <Text style={styles.cardMeta}>{after} ¿Cuántos quedan?</Text>
-          <TextInput value={move.counted == null ? '' : String(move.counted)} onChangeText={(v) => set({ counted: v.trim() === '' ? undefined : Number(v.replace(',', '.')) || 0 })} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} style={styles.moveInput} accessibilityLabel="Cuántos quedan" />
+          <TextInput value={move.counted == null ? '' : String(move.counted)} onChangeText={(v) => set({ counted: v.trim() === '' ? undefined : Number(v.replace(',', '.')) || 0 })} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.placeholder} style={styles.moveInput} accessibilityLabel="Cuántos quedan" />
         </View>
       ) : (
         <>
@@ -1504,7 +1504,7 @@ function LinePrices({ action: a, onChange }: { action: VoiceAction; onChange: (p
               onChangeText={(v) => setPrice(k, Number(v.replace(/\D/g, '')) || 0)}
               keyboardType="number-pad"
               placeholder="$ c/u"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={[styles.newPartyInput, { width: 130, textAlign: 'right' }]}
               accessibilityLabel={`Precio de cada ${l.name}`}
             />
@@ -1594,7 +1594,7 @@ function NewItemCard({ entityId, heard, action: a, onChange, onRemove }: { entit
           value={draftName}
           onChangeText={setDraftName}
           placeholder="Nombre del producto"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           autoCapitalize="sentences"
           maxLength={80}
           style={styles.newPartyInput}
@@ -1722,7 +1722,7 @@ function BulkProducts({ entityId, heard, rows: initial, onBack, onSaved }: { ent
                 value={r.name}
                 onChangeText={(v) => patchRow(r.key, { name: v })}
                 placeholder="Nombre del producto"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.placeholder}
                 autoCapitalize="sentences"
                 maxLength={80}
                 style={styles.newPartyInput}
@@ -1924,7 +1924,7 @@ function ActionCard({ entityId, heard, action: a, problem, onChange, onRemove, o
                 value={a.party_phone ?? ''}
                 onChangeText={(t) => onChange({ party_phone: t })}
                 placeholder={`Celular de ${a.party_name.trim().split(' ')[0]}`}
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.placeholder}
                 keyboardType="phone-pad"
                 maxLength={20}
                 style={styles.newPartyInput}

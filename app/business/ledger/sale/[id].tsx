@@ -452,7 +452,7 @@ export default function NewSaleScreen() {
               </View>
             ) : null}
 
-            <TextInput value={note} onChangeText={setNote} placeholder="Agregar una nota (opcional)" placeholderTextColor={colors.faint} style={styles.note} maxLength={200} accessibilityLabel="Nota de la venta" />
+            <TextInput value={note} onChangeText={setNote} placeholder="Agregar una nota (opcional)" placeholderTextColor={colors.placeholder} style={styles.note} maxLength={200} accessibilityLabel="Nota de la venta" />
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </ScrollView>
         ) : (

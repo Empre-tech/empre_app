@@ -441,7 +441,7 @@ export default function ItemScreen() {
               onChangeText={(t) => setRecipe((r) => ({ ...r, [ref]: t }))}
               keyboardType="decimal-pad"
               placeholder="—"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.qty}
               accessibilityLabel={`Cuánto ${label} lleva cada uno`}
             />
@@ -503,9 +503,14 @@ export default function ItemScreen() {
     : [];
   const spokenBlock = isNew ? (
     <View style={{ gap: spacing.sm }}>
+      {/* Es la ayuda de Empre AI (2026-12-02): se presenta como tal y la explicación va antes, no después. */}
+      <View style={styles.quickHead}>
+        <Ionicons name="sparkles" size={16} color={colors.brand} />
+        <Text style={styles.quickTitle}>Escríbelo rápido y Empre llena el resto</Text>
+      </View>
       <TextField
-        label="Escríbelo como lo dirías"
-        placeholder={ex.quick}
+        label={isService ? 'Nombre, duración y precio en una línea' : 'Nombre y precio en una línea'}
+        placeholder={`Por ejemplo: ${ex.quick}`}
         value={spoken}
         onChangeText={onSpoken}
         autoCapitalize="none"
@@ -521,7 +526,7 @@ export default function ItemScreen() {
           ))}
         </View>
       ) : (
-        <Text style={styles.metaSmall}>Nombre, duración y precio en una línea: «20 mil», «media hora». Abajo lo puedes corregir.</Text>
+        <Text style={styles.metaSmall}>{isService ? 'Así: «corte 20 mil, media hora». Abajo lo revisas y corriges.' : 'Así: «camiseta polo 45 mil». Abajo lo revisas y corriges.'}</Text>
       )}
       {starters.length && !spoken.trim() ? (
         <View style={{ gap: spacing.xs }}>
@@ -567,7 +572,7 @@ export default function ItemScreen() {
   const nameField = (
     <TextField
       label={isVariant ? 'Variante' : 'Nombre'}
-      placeholder={isVariant ? ex.variant : ex.item}
+      placeholder={`Por ejemplo: ${isVariant ? ex.variant : ex.item}`}
       value={name}
       onChangeText={setName}
       autoCapitalize="sentences"
@@ -586,7 +591,7 @@ export default function ItemScreen() {
             onChangeText={setPrice}
             keyboardType="numeric"
             placeholder={isVariant && parent?.price != null ? `${fmtQty(parent.price)} (igual)` : formatPesos(ex.price).slice(1)}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             style={styles.moneyInput}
             accessibilityLabel="Precio"
           />
@@ -744,7 +749,7 @@ export default function ItemScreen() {
           <Text style={styles.fieldLabel}>¿Cuánto te cuesta a ti?</Text>
           <View style={styles.money}>
             <Text style={styles.moneySign}>$</Text>
-            <TextInput value={cost} onChangeText={setCost} keyboardType="numeric" placeholder={formatPesos(Math.round((ex.price * 0.6) / 100) * 100).slice(1)} placeholderTextColor={colors.muted} style={styles.moneyInput} accessibilityLabel="Cuánto te cuesta" />
+            <TextInput value={cost} onChangeText={setCost} keyboardType="numeric" placeholder={formatPesos(Math.round((ex.price * 0.6) / 100) * 100).slice(1)} placeholderTextColor={colors.placeholder} style={styles.moneyInput} accessibilityLabel="Cuánto te cuesta" />
             <Text style={styles.metaSmall}>por unidad</Text>
           </View>
           {margin ? (
@@ -805,7 +810,7 @@ export default function ItemScreen() {
                       onChangeText={setInitialCount}
                       keyboardType="decimal-pad"
                       placeholder="0"
-                      placeholderTextColor={colors.muted}
+                      placeholderTextColor={colors.placeholder}
                       style={styles.count}
                       maxLength={7}
                       accessibilityLabel="Cuántos tienes hoy"
@@ -863,7 +868,7 @@ export default function ItemScreen() {
             value={newVariant}
             onChangeText={setNewVariant}
             placeholder={variants.length ? `Otra, por ejemplo: ${ex.variant}` : `Por ejemplo: ${ex.variant}`}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.placeholder}
             style={styles.input}
             maxLength={40}
             accessibilityLabel="Nombre de una variante nueva"
@@ -873,7 +878,7 @@ export default function ItemScreen() {
               value={newVariantQty}
               onChangeText={(v) => setNewVariantQty(v.replace(/[^0-9.,]/g, ''))}
               placeholder="Cuántos"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               keyboardType="decimal-pad"
               style={[styles.input, { flex: 0, width: 92 }]}
               maxLength={6}
@@ -1165,6 +1170,8 @@ export default function ItemScreen() {
 }
 
 const styles = StyleSheet.create({
+  quickHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  quickTitle: { fontSize: 15, fontFamily: fonts.ui.bold, color: colors.ink },
   screen: { flex: 1, backgroundColor: colors.bg },
   card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

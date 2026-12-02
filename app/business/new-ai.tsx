@@ -230,7 +230,7 @@ export default function AIBusinessAssistantScreen() {
           value={input}
           onChangeText={setInput}
           placeholder="Escribe tu respuesta…"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={colors.placeholder}
           style={styles.input}
           multiline
           maxLength={1000}

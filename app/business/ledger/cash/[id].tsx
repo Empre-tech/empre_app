@@ -277,7 +277,7 @@ export default function CashScreen() {
                     onChangeText={(t) => setCoins(Math.min(99999999, Number(t.replace(/\D/g, '')) || 0))}
                     keyboardType="number-pad"
                     placeholder="0"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel="Total en monedas, en pesos"
                     style={styles.coinsInput}
                   />

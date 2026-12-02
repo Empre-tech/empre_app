@@ -292,7 +292,7 @@ export default function NewOfferScreen() {
           {services.length > 8 ? (
             <View style={styles.search}>
               <Ionicons name="search" size={18} color={colors.muted} />
-              <TextInput value={itemQuery} onChangeText={setItemQuery} placeholder={`Buscar en ${services.length}`} placeholderTextColor={colors.muted} style={styles.searchInput} accessibilityLabel="Buscar en el catálogo" />
+              <TextInput value={itemQuery} onChangeText={setItemQuery} placeholder={`Buscar en ${services.length}`} placeholderTextColor={colors.placeholder} style={styles.searchInput} accessibilityLabel="Buscar en el catálogo" />
               {itemQuery ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Borrar la búsqueda" onPress={() => setItemQuery('')} hitSlop={8}>
                   <Ionicons name="close-circle" size={18} color={colors.muted} />
@@ -441,7 +441,7 @@ export default function NewOfferScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => (stepIdx > 0 ? goStep(stepIdx - 1) : router.back())} style={styles.back}>
-          <Ionicons name="arrow-back" size={22} color={colors.ink} />
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} accessibilityRole="header">
@@ -570,9 +570,9 @@ const styles = StyleSheet.create({
   note: { fontSize: 12.5, lineHeight: 18, fontFamily: fonts.ui.medium, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   chipText: { fontSize: 13, fontFamily: fonts.ui.bold, color: colors.ink },
-  chipTextOn: { color: colors.onPrimary},
+  chipTextOn: { color: colors.primaryDark},
   star: { color: '#E6A100' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },

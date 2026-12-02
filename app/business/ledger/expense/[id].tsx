@@ -218,7 +218,7 @@ export default function NewExpenseScreen() {
                 {supplier ? <Text style={styles.hintText}>Queda como deuda con {supplier.name}. La ves en Cuentas y la pagas cuando quieras.</Text> : null}
               </View>
             ) : null}
-            <TextInput value={note} onChangeText={setNote} placeholder="Agregar una nota (opcional)" placeholderTextColor={colors.faint} style={styles.note} maxLength={200} accessibilityLabel="Nota del gasto" />
+            <TextInput value={note} onChangeText={setNote} placeholder="Agregar una nota (opcional)" placeholderTextColor={colors.placeholder} style={styles.note} maxLength={200} accessibilityLabel="Nota del gasto" />
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </ScrollView>
         ) : (
@@ -280,7 +280,7 @@ export default function NewExpenseScreen() {
                         onChangeText={(t) => patchLine(b.item.ref, { qty: t })}
                         keyboardType="decimal-pad"
                         placeholder="0"
-                        placeholderTextColor={colors.muted}
+                        placeholderTextColor={colors.placeholder}
                         style={styles.buyInput}
                         accessibilityLabel={`Cantidad de ${b.item.name}`}
                       />
@@ -293,7 +293,7 @@ export default function NewExpenseScreen() {
                         onChangeText={(t) => patchLine(b.item.ref, { cost: t })}
                         keyboardType="number-pad"
                         placeholder="$"
-                        placeholderTextColor={colors.muted}
+                        placeholderTextColor={colors.placeholder}
                         style={styles.buyInput}
                         accessibilityLabel={`Costo de ${b.item.name}`}
                       />
@@ -315,7 +315,7 @@ export default function NewExpenseScreen() {
               editable={!saved}
               onChangeText={setFind}
               placeholder="Busca un producto o insumo"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.note}
               accessibilityLabel="Buscar lo que compraste"
             />

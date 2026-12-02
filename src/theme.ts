@@ -33,14 +33,14 @@ export const colors = {
   // 20 % de arena: se nota sin destacar.
   well: '#F5F5F4',
   surface: '#FFFFFF', // CREMA, ~20 %: tarjetas, hojas y barras, un paso más claras que el fondo
-  verified: '#B91C1C', // abierto, verificado, hecho (texto)
-  verifiedSoft: '#FDECEC',
+  verified: '#0A6E35', // abierto, verificado, hecho (texto): verde (revisión UX 2026-12-02)
+  verifiedSoft: '#E8F5EC',
   danger: '#2B2622', // errores: negro con ícono, nunca rojo
-  success: '#B91C1C',
+  success: '#0A6E35',
   warning: '#2B2622', // se acaba pronto: negro y subrayado, no naranja
   hairline: '#E7E5E4',
   faint: '#57534E', // etiquetas pequeñas y pestañas sin elegir
-  placeholder: '#57534E', // texto de ejemplo en los campos: legible (4,8:1), más claro que el texto
+  placeholder: '#8F8984', // texto de ejemplo en los campos (2026-12-02): más claro que lo escrito, para que no parezca un valor
   // Anclas negras y el rojo que brilla sobre ellas
   night: '#F5F5F4', // las anclas ya no son negras: arena clara
   nightLine: '#E7E5E4',

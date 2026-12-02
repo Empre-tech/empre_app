@@ -89,7 +89,7 @@ function ArrivedBody({ entityId, item, onClose, onDone }: Props & { item: Invent
                 <Ionicons name="remove" size={22} color={colors.ink} />
               </Pressable>
               <View style={{ flex: 1, alignItems: 'center' }}>
-                <TextInput value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} style={styles.count} accessibilityLabel="Cuántos llegaron" />
+                <TextInput value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.placeholder} style={styles.count} accessibilityLabel="Cuántos llegaron" />
                 <Text style={styles.meta}>{unit}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Uno más" onPress={() => step(1)} style={styles.stepBtn}>
@@ -112,7 +112,7 @@ function ArrivedBody({ entityId, item, onClose, onDone }: Props & { item: Invent
             </Text>
             <View style={styles.money}>
               <Text style={styles.moneySign}>$</Text>
-              <TextInput value={paid} onChangeText={setPaid} keyboardType="numeric" placeholder="380.000" placeholderTextColor={colors.muted} style={styles.moneyInput} accessibilityLabel="Cuánto pagaste" />
+              <TextInput value={paid} onChangeText={setPaid} keyboardType="numeric" placeholder="380.000" placeholderTextColor={colors.placeholder} style={styles.moneyInput} accessibilityLabel="Cuánto pagaste" />
             </View>
             {unitCost !== null ? (
               <Text style={styles.good}>

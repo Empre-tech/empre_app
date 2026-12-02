@@ -158,7 +158,7 @@ function SheetBody({ entityId, item, onClose, onChanged, onOpenDetail }: Props &
                     onChangeText={setCount}
                     keyboardType="decimal-pad"
                     placeholder="0"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={colors.placeholder}
                     style={styles.count}
                     accessibilityLabel={`Cuántos ${item.name} hay`}
                   />
