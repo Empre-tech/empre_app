@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
   liveCard: { gap: 8, padding: 14, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   liveCardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   liveBrand: { fontSize: 11, letterSpacing: 0.7, fontFamily: fonts.ui.extrabold, color: colors.verified },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#10B981' },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.verified },
   liveTranscript: { fontSize: 18, lineHeight: 25, fontFamily: fonts.display.bold, color: colors.ink },
   liveWordFilter: { color: colors.verified, backgroundColor: colors.verifiedSoft },
   liveFilterPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },

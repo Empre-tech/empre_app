@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(14, 35, 70, 0.82)',
   },
   statusDot: { width: 7, height: 7, borderRadius: 3.5 },
-  dotOpen: { backgroundColor: '#2DD4BF' },
+  dotOpen: { backgroundColor: colors.verified },
   dotClosed: { backgroundColor: '#94A3B8' },
   statusText: { fontSize: 12, fontFamily: fonts.ui.extrabold, color: '#fff' },
   itemCompact: {

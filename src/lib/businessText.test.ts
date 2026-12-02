@@ -53,3 +53,15 @@ test('understandBusiness saca zona, WhatsApp y domicilios, y dice lo que falta',
   assert.deepEqual(u.missing, []);
   assert.deepEqual(understandBusiness('tengo una barbería', []).missing, ['Zona', 'Horario', 'WhatsApp', 'Domicilios']);
 });
+
+test('understandBusiness: «no hago domicilios», barrio en minúscula y horario sin días', () => {
+  const u = understandBusiness('Tengo un negocio que se llama Hora feliz, abro de 12 a 8, no hago domicilios, mi numero es 3126845731, estoy ubicado en el barrio santa monica', []);
+  assert.equal(u.name, 'Hora feliz');
+  assert.equal(u.delivery, false);
+  assert.equal(u.zone, 'Santa Monica');
+  assert.equal(u.hours?.text, 'Todos los días · 12 a 8');
+  assert.equal(u.phone, '3126845731');
+  assert.deepEqual(u.missing, []);
+  assert.equal(understandBusiness('vendo arepas, queda en Manga y abro temprano', []).zone, 'Manga');
+  assert.equal(parseHours('mi celular es 312-684-5731'), null, 'un celular no es un horario');
+});

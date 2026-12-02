@@ -62,15 +62,19 @@ export interface ParsedHours {
 /** Los días y el horario: «de lunes a sábado de 9 a 8», «lunes a viernes 8am a 6pm», «todos los días de 7 a 7». */
 export function parseHours(text: string): ParsedHours | null {
   const t = norm(text);
-  const time = t.match(/(?:de\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?\s*(?:a|hasta|-)\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?/);
+  // Los números sueltos, no pedazos de un celular («312-684…»).
+  const time = t.match(/(de\s+|desde\s+)?(?<!\d)(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?\s*(?:a|hasta|-)\s*(\d{1,2})(?::(\d{2}))?(?!\d)\s*(a\.?\s?m\.?|p\.?\s?m\.?)?/);
   if (!time) return null;
+  time.splice(1, 1);
   const open = toMin(time[1], time[2], time[3]);
   const close = toMin(time[4], time[5], time[6], open);
   if (close <= open || close - open > 20 * 60) return null;
 
   let days: number[] = [];
   const range = t.match(/(lun\w*|mar\w*|mie\w*|jue\w*|vie\w*|sab\w*|dom\w*)\s*(?:a|hasta|-)\s*(lun\w*|mar\w*|mie\w*|jue\w*|vie\w*|sab\w*|dom\w*)/);
-  if (/todos los dias|toda la semana|de lunes a domingo/.test(t)) days = [0, 1, 2, 3, 4, 5, 6];
+  // Sin días («abro de 12 a 8»): todos los días, solo si se nota que es un horario (se puede cambiar después).
+  const saysHours = /\b(abr[oe]|abrimos|atiend[oe]|atendemos|horario|trabajo|trabajamos)\b/.test(t) || Boolean(t.match(/(?:de|desde)\s+\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)?\s*(?:a|hasta)\s+\d/));
+  if (/todos los dias|toda la semana|de lunes a domingo/.test(t) || (!range && saysHours)) days = [0, 1, 2, 3, 4, 5, 6];
   else if (range) {
     const a = dayOf(range[1]);
     const b = dayOf(range[2]);
@@ -127,8 +131,8 @@ export interface Understood {
   hours: ParsedHours | null;
   /** El WhatsApp o celular, si lo dijo («300 123 4567»). */
   phone: string | null;
-  /** Si dijo que hace domicilios. */
-  delivery: boolean;
+  /** Si dijo que hace domicilios (true), que no hace (false) o no lo dijo (null). */
+  delivery: boolean | null;
   /** El barrio o la zona, si lo dijo («en Taganga», «en el centro»). */
   zone: string | null;
   chips: { k: string; v: string }[];
@@ -142,12 +146,49 @@ export function guessPhone(text: string): string | null {
   return m ? m[1] : null;
 }
 
-/** La zona: «en Taganga», «en el centro», «barrio Manga». No toma «en línea» ni «en casa». */
+const WORD = '[A-Za-zÁÉÍÓÚÑáéíóúñü]+';
+// Palabras que cortan la zona: «barrio Manga y abro…», «en Crespo de 9 a 5».
+const ZONE_STOP = /^(y|de|del|desde|con|abro|abrimos|atiendo|hago|no|mi|el|la|los|las|para|por|todos|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|whatsapp|celular|numero|número)$/i;
+
+const titleCase = (z: string) =>
+  z
+    .split(/\s+/)
+    .map((w, i) => (i > 0 && /^(de|del|la|las|los|el)$/i.test(w) ? w.toLowerCase() : w.charAt(0).toLocaleUpperCase('es') + w.slice(1).toLowerCase()))
+    .join(' ');
+
+/** La zona: «barrio Santa Mónica», «estoy ubicado en el barrio Manga», «en Taganga», «en el centro». No toma «en línea». */
 export function guessZone(text: string): string | null {
-  const m = text.match(/(?:barrio|sector)\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)?)/) ?? text.match(/\ben\s+(el\s+centro|[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)?)/);
-  if (!m) return null;
-  const z = m[1].trim();
-  return /^(l[ií]nea|casa|internet)$/i.test(z) ? null : z.charAt(0).toLocaleUpperCase('es') + z.slice(1);
+  const take = (rest: string) => {
+    const words: string[] = [];
+    for (const w of rest.split(/\s+/)) {
+      const clean = w.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñü]/g, '');
+      if (!clean || (words.length > 0 && ZONE_STOP.test(clean)) || words.length >= 3) break;
+      words.push(clean);
+      if (/[,.;]$/.test(w)) break;
+    }
+    return words.join(' ');
+  };
+  // 1) «barrio …», «sector …», «urbanización …» (con o sin mayúscula)
+  const b = text.match(new RegExp(`\\b(?:barrio|sector|urbanizaci[oó]n|conjunto)\\s+(${WORD}(?:[\\s,.;]+${WORD}){0,3})`, 'i'));
+  if (b) {
+    const z = take(b[1]);
+    if (z) return titleCase(z);
+  }
+  // 2) «en el centro»
+  if (/\ben\s+el\s+centro\b/i.test(text)) return 'El centro';
+  // 3) «ubicado en …», «queda en …», «estamos en …» y «en Taganga» (este último solo con mayúscula)
+  const u = text.match(new RegExp(`\\b(?:ubicad[oa]s?|queda|quedamos|estamos|estoy)\\s+en\\s+(${WORD}(?:\\s+${WORD}){0,3})`, 'i'));
+  const e = u ?? text.match(new RegExp(`\\ben\\s+([A-ZÁÉÍÓÚÑ]${WORD.slice(0, -1)}*(?:\\s+[A-ZÁÉÍÓÚÑ]${WORD.slice(0, -1)}*)?)`));
+  if (!e) return null;
+  const z = take(e[1]);
+  return !z || /^(l[ií]nea|casa|internet|el|la)$/i.test(z) ? null : titleCase(z);
+}
+
+/** Domicilios: «hago domicilios» → true; «no hago domicilios», «sin domicilio» → false; si no lo dice, null. */
+export function guessDelivery(text: string): boolean | null {
+  const t = norm(text);
+  if (!/domicili/.test(t)) return null;
+  return /\b(no|sin|tampoco|nunca)\b[^.,;]{0,25}domicili/.test(t) ? false : true;
 }
 
 export function understandBusiness<T extends { id: string; name: string }>(text: string, categories: T[]): Understood {
@@ -155,7 +196,7 @@ export function understandBusiness<T extends { id: string; name: string }>(text:
   const hours = parseHours(text);
   const name = guessName(text);
   const phone = guessPhone(text);
-  const delivery = /domicili/i.test(text);
+  const delivery = guessDelivery(text);
   const zone = guessZone(text);
   const chips = [
     ...(name ? [{ k: 'Nombre', v: name }] : []),
@@ -163,8 +204,8 @@ export function understandBusiness<T extends { id: string; name: string }>(text:
     ...(zone ? [{ k: 'Zona', v: zone }] : []),
     ...(hours ? [{ k: 'Horario', v: hours.text }] : []),
     ...(phone ? [{ k: 'WhatsApp', v: phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3') }] : []),
-    ...(delivery ? [{ k: 'Domicilios', v: 'Sí' }] : []),
+    ...(delivery !== null ? [{ k: 'Domicilios', v: delivery ? 'Sí' : 'No' }] : []),
   ];
-  const missing = [...(zone ? [] : ['Zona' as const]), ...(hours ? [] : ['Horario' as const]), ...(phone ? [] : ['WhatsApp' as const]), ...(delivery ? [] : ['Domicilios' as const])];
+  const missing = [...(zone ? [] : ['Zona' as const]), ...(hours ? [] : ['Horario' as const]), ...(phone ? [] : ['WhatsApp' as const]), ...(delivery !== null ? [] : ['Domicilios' as const])];
   return { name, categoryId: cat?.id ?? null, categoryName: cat?.name ?? null, hours, phone, delivery, zone, chips, missing };
 }

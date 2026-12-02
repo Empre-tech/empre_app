@@ -135,6 +135,10 @@ export default function HomeScreen() {
   const zoneName = zone?.name ?? (market.data?.zone || null);
 
   const discovery = nearItems;
+  // A cuánto queda, solo si hay con qué medir (revisión 2026-12-02): sin tu ubicación el servidor no mide y todo salía
+  // «a 1 min a pie», incluso un negocio de Santa Marta; un negocio sin pin (0,0) tampoco tiene distancia.
+  const walkTo = (b: { distance_meters?: number | null; latitude?: number; longitude?: number }) =>
+    center && b.distance_meters != null && (b.latitude || b.longitude) ? onFootOrDistance(b.distance_meters / 1000) : null;
   const openNear = useMemo(() => discovery.filter((b) => b.is_open_now), [discovery]);
   const mapItems = useMemo(() => openNear.filter((b) => b.latitude && b.longitude).slice(0, 8), [openNear]);
   // Las categorías de arriba: solo las que tienen negocios cerca, juntadas por su dibujo, con el número real.
@@ -193,15 +197,24 @@ export default function HomeScreen() {
     };
   });
 
+  // Un solo mapa en la pila (revisión 2026-12-02): dos toques seguidos abrían dos mapas y «Volver» caía en el otro.
+  const opening = useRef(false);
   const openExplore = (rect: DoorRect | null) => {
-    if (!rect || reduce) {
+    if (opening.current) return;
+    opening.current = true;
+    const go = () => {
       router.push('/map');
+      setTimeout(() => (opening.current = false), 800);
+    };
+    if (!rect || reduce) {
+      go();
       return;
     }
     setDoor(rect);
     grow.setValue(0);
     Animated.timing(grow, { toValue: 1, duration: 380, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(({ finished }) => {
-      if (finished) router.push('/map');
+      if (finished) go();
+      else opening.current = false;
     });
   };
 
@@ -223,7 +236,7 @@ export default function HomeScreen() {
   const distinct = (b: (typeof forYouPicks)[number]['item']) => {
     const chip = closeChip(b.closes_at, now);
     if (chip?.soon) return chip.text;
-    return [b.category_name, b.distance_meters != null ? onFootOrDistance(b.distance_meters / 1000) : null].filter(Boolean).join(' · ');
+    return [b.category_name, walkTo(b)].filter(Boolean).join(' · ');
   };
 
   return (
@@ -417,7 +430,7 @@ export default function HomeScreen() {
                 {openCards.map((b, i) => {
                   const photo = resolveImageUrl(b.photos?.[0]) ?? resolveImageUrl(b.profile_url);
                   const chip = closeChip(b.closes_at, now);
-                  const walk = onFootOrDistance(b.distance_meters / 1000);
+                  const walk = walkTo(b);
                   const { name, sede } = openNames[i];
                   const away = otherZone(sede, zoneName);
                   return (
@@ -452,7 +465,7 @@ export default function HomeScreen() {
                 {fewList.map((b, i) => {
                   const photo = resolveImageUrl(b.photos?.[0]) ?? resolveImageUrl(b.profile_url);
                   const said = openStatus(b.has_hours === false ? null : b.is_open_now, b.closes_at, now);
-                  const walk = onFootOrDistance(b.distance_meters / 1000);
+                  const walk = walkTo(b);
                   const name = fewNames[i].name;
                   const status = said?.text ?? null;
                   const why = reasonById.get(b.id);
@@ -635,7 +648,7 @@ const styles = StyleSheet.create({
   fewName: { fontSize: 15, fontFamily: fonts.ui.semibold, color: colors.ink },
   fewSub: { fontSize: 13, fontFamily: fonts.ui.medium, color: colors.muted },
   fewStatus: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  fewDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.brandRef },
+  fewDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.verified },
   fewStatusText: { flexShrink: 1, fontSize: 12, fontFamily: fonts.ui.semibold, color: colors.ink },
   invite: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 18, backgroundColor: colors.well },
   inviteIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },

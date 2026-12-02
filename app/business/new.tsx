@@ -42,7 +42,7 @@ export default function NewBusinessScreen() {
       ...(understood.hours ? { hours: understood.hours.hours } : {}),
       ...(understood.phone ? { contact: understood.phone } : {}),
       ...(understood.zone ? { address: understood.zone } : {}),
-      ...(understood.delivery ? { serviceMode: 'both' as const } : {}),
+      ...(understood.delivery === true ? { serviceMode: 'both' as const } : understood.delivery === false ? { serviceMode: 'in_place' as const } : {}),
     });
     setMode('manual');
   };

@@ -112,7 +112,12 @@ export function PuertaMapa({
 
   const pts = place(items, center, w);
   const tick = ticker.length ? ticker[k % ticker.length] : null;
-  const go = () => ref.current?.measureInWindow((x, y, ww, hh) => onExplore({ x, y, w: ww, h: hh })) ?? onExplore(null);
+  // measureInWindow no devuelve nada: con «?? onExplore(null)» se abrían dos mapas (revisión 2026-12-02).
+  const go = () => {
+    const node = ref.current;
+    if (!node) return onExplore(null);
+    node.measureInWindow((x, y, ww, hh) => onExplore(ww > 0 ? { x, y, w: ww, h: hh } : null));
+  };
 
   return (
     <Pressable

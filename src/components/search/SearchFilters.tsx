@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.brandRefSoft, borderColor: colors.primary },
   chipText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.ink },
   chipTextOn: { color: colors.primaryDark},
-  openDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D42020' },
+  openDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.verified },
   clear: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   clearText: { fontSize: 13.5, fontFamily: fonts.ui.extrabold, color: colors.primaryDark },
   backdrop: { flex: 1, backgroundColor: 'rgba(14, 35, 70, 0.45)' },

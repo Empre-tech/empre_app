@@ -770,7 +770,24 @@ export default function OffersScreen() {
               </Reveal>
             ) : null}
 
-            {data && !lenses.length && show !== 'services' && activeCount > 0 ? <Text style={styles.quietLine}>{heroLine}</Text> : null}
+            {data && !lenses.length && show !== 'services' && activeCount > 0 ? (
+              // Si ninguna sección la mostró (pocas ofertas), se muestran aquí: decir «1 oferta activa» sin enseñarla confunde.
+              hero.length === 0 && flash.length === 0 && offerRails.length === 0 ? (
+                <View style={styles.sec}>
+                  {header(heroLine, '')}
+                  <View style={styles.grid}>
+                    {knownOffers
+                      .filter((o) => Date.parse(o.ends_at) > now)
+                      .slice(0, 8)
+                      .map((o, i, arr) => (
+                        <OfferTile key={o.id} item={o} now={now} width={arr.length % 2 === 1 && i === arr.length - 1 ? halfW * 2 + 10 : halfW} onPress={() => open(o)} />
+                      ))}
+                  </View>
+                </View>
+              ) : (
+                <Text style={styles.quietLine}>{heroLine}</Text>
+              )
+            ) : null}
             {noOffers ? <NoOffers place={zoneSel?.name ?? (city || null)} /> : null}
 
           </>

@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   footText: { flex: 1, minWidth: 0, gap: 1 },
   doorTitle: { fontSize: 16, lineHeight: 19, fontFamily: fonts.display.bold, color: colors.ink },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.brand },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.verified },
   liveText: { flexShrink: 1, fontSize: 12.5, fontFamily: fonts.ui.extrabold, color: colors.verified },
   offers: { flex: 1, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.sand, padding: 12, justifyContent: 'flex-end', ...softShadow },
   tag: { position: 'absolute', right: 10, top: 10 },
