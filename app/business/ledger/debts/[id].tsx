@@ -15,7 +15,7 @@ import { EmpreAICard, ShareRow, StatusCap, SystemGroup, SystemRow, SystemSection
 import { cuentasReadings } from '@/lib/empreAI';
 import { agingRows } from '@/lib/finance';
 import { formatPesos, newClientId, type PayMethod, METHOD_LABEL } from '@/lib/ledger';
-import { addOpeningDebt, reduceOpeningDebt, useFinanceSetup } from '@/ledger/financeSetup';
+import { addOpeningDebt, reduceOpeningDebt, syncOpeningDebts, useFinanceSetup } from '@/ledger/financeSetup';
 import { queuePayment } from '@/ledger/ledgerStore';
 import { initials } from '@/lib/text';
 import { colors, fonts, radius, softShadow, spacing } from '@/theme';
@@ -60,6 +60,13 @@ export default function CuentasScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [kind, setKind] = useState<PartyKind>('customer');
+  // Las deudas de antes que quedaron en el teléfono suben al servidor al abrir Cuentas.
+  useEffect(() => {
+    if (!entityId) return;
+    void syncOpeningDebts(entityId).then((done) => {
+      if (Object.keys(done).length) void qc.invalidateQueries({ queryKey: ['ledger', entityId, 'parties'] });
+    });
+  }, [entityId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [paying, setPaying] = useState<PartyBalance | null>(null);
   const [adding, setAdding] = useState<PartyKind | null>(null);
   const [reminding, setReminding] = useState<PartyBalance | null>(null);
@@ -162,7 +169,7 @@ export default function CuentasScreen() {
                 {rows.length === 0 ? <Text style={styles.none}>{isCustomer ? 'Nadie te debe nada.' : 'No le debes a ningún proveedor.'}</Text> : null}
                 {rows.map((item, index) => {
                   const days = daysSince(item.oldest_at);
-                  const when = isLocal(item) ? 'Anotado por ti, de antes de Empre' : reminded.includes(item.id) ? 'Le recordaste hoy por WhatsApp' : days === null ? '' : days === 0 ? 'Desde hoy' : `Hace ${days} ${days === 1 ? 'día' : 'días'}`;
+                  const when = isLocal(item) || item.undated ? 'De antes de Empre' : reminded.includes(item.id) ? 'Le recordaste hoy por WhatsApp' : days === null ? '' : days === 0 ? 'Desde hoy' : `Hace ${days} ${days === 1 ? 'día' : 'días'}`;
                   return (
                     <View key={item.id} style={[styles.party, index > 0 && styles.partyLine]}>
                       <View style={styles.partyHead}>
@@ -233,18 +240,20 @@ export default function CuentasScreen() {
       <PaySheet
         party={paying}
         onClose={() => setPaying(null)}
-        onSave={(amount, method) => {
+        onSave={async (amount, method) => {
           if (!paying) return;
           // Respuesta clara (2026-12-02): quién pagó y cuánto; si saldó, sale de la lista.
           const first = paying.name.split(/\s+/)[0];
           const all = amount >= paying.balance;
           const said = all ? `✓ ${first} te pagó ${formatPesos(amount)}. Ya no te debe.` : `✓ ${first} abonó ${formatPesos(amount)}. Le quedan ${formatPesos(paying.balance - amount)}.`;
-          if (isLocal(paying)) {
-            reduceOpeningDebt(entityId, paying.id, amount);
-            setFlash(`${said} No suma como venta de hoy porque era una deuda vieja.`);
+          // Una deuda de antes que aún no llegó al servidor se manda primero; así su pago cuenta como plata que entró.
+          const partyId = isLocal(paying) ? (await syncOpeningDebts(entityId))[paying.id] : paying.id;
+          if (partyId) {
+            queuePayment(entityId, { client_id: newClientId(), party_id: partyId, amount, method });
+            setFlash(`${said} Suma en «Te entró» de hoy · ${METHOD_LABEL[method]}`);
           } else {
-            queuePayment(entityId, { client_id: newClientId(), party_id: paying.id, amount, method });
-            setFlash(`${said} · ${METHOD_LABEL[method]}`);
+            reduceOpeningDebt(entityId, paying.id, amount);
+            setFlash(`${said} Sin conexión: se anotó en el teléfono y no suma en «Te entró».`);
           }
           setPaying(null);
           // El saldo se actualiza cuando el abono llega al servidor (la cola invalida esta consulta).
@@ -295,7 +304,7 @@ export default function CuentasScreen() {
         kind={adding}
         onClose={() => setAdding(null)}
         onSave={(k, name, amount, phone) => {
-          addOpeningDebt(entityId, { kind: k, name, amount, phone });
+          void addOpeningDebt(entityId, { kind: k, name, amount, phone }).then(() => qc.invalidateQueries({ queryKey: ['ledger', entityId, 'parties'] }));
           setKind(k);
           setAdding(null);
         }}
