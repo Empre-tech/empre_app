@@ -110,7 +110,7 @@ export function BusinessSheet({ entity, isMine, qrOfferId, onClose, onDirections
         <View style={[styles.tray, trayStyle]}>
           <View style={styles.card}>
             <View style={styles.statusRow}>
-              {status ? <View style={[styles.statusDot, { backgroundColor: status.tone === 'open' ? colors.verified : colors.warning }]} /> : null}
+              {status ? <View style={[styles.statusDot, { backgroundColor: status.tone === 'open' ? colors.verified : colors.primary }]} /> : null}
               <Text style={[styles.statusText, status?.tone === 'open' && styles.statusOpen]} numberOfLines={1}>
                 {status?.text ?? ''}
               </Text>

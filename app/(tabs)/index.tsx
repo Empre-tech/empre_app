@@ -483,7 +483,7 @@ export default function HomeScreen() {
                         </Text>
                         {status || why ? (
                           <View style={styles.fewStatus}>
-                            {said?.open ? <View style={styles.fewDot} /> : null}
+                            {said ? <View style={[styles.fewDot, !said.open && { backgroundColor: colors.primary }]} /> : null}
                             <Text style={[styles.fewStatusText, said?.soon && { color: colors.primaryDark }, said && !said.open && { color: colors.muted }]} numberOfLines={1}>
                               {[status, why].filter(Boolean).join(' · ')}
                             </Text>

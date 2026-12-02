@@ -45,9 +45,9 @@ const styles = StyleSheet.create({
   availability: { backgroundColor: colors.agendaSoft },
   dot: { width: 7, height: 7, borderRadius: 4 },
   dotOpen: { backgroundColor: colors.success },
-  dotClosed: { backgroundColor: colors.danger },
+  dotClosed: { backgroundColor: colors.primary },
   text: { fontSize: 12, fontFamily: fonts.ui.bold, color: colors.primaryDark },
-  textOpen: { color: '#D42020' },
+  textOpen: { color: colors.verified },
   textClosed: { color: '#9B2C2C' },
   textAvailability: { color: colors.agenda },
 });

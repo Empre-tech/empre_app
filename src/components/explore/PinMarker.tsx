@@ -39,8 +39,10 @@ function PinMarkerView({ entity, tier, selected, mine, emphasis, distanceLabel, 
   const look = [rank ?? '', tier, emphasis ?? '', selected ? 's' : '', mine ? 'm' : '', entity.has_active_offer ? 'o' : '', entity.is_open_now ? 'a' : 'c', closesSoon(entity.closes_at) ? 'p' : '', distanceLabel ?? ''].join('|');
   const { tracking, onLayout, markerRef } = useMarkerTracking(look);
 
-  // Un solo pin en todo el mapa (2026-11-14), como Google Maps: blanco, el ícono en tinta y el punto rojo si está abierto.
-  const cat = { fg: entity.is_open_now ? colors.glow : '#5B606B', bg: colors.selectedSoft };
+  // Un solo pin en todo el mapa (2026-11-14), como Google Maps: blanco y el ícono en tinta. El punto (2026-12-02): verde si
+  // está abierto, rojo si está cerrado y gris si el negocio no puso horario.
+  const statusColor = !entity.has_hours ? '#8E929A' : entity.is_open_now ? colors.verified : colors.primary;
+  const cat = { fg: statusColor, bg: colors.selectedSoft };
   const open = entity.has_hours ? entity.is_open_now : true;
   const icon = (entity.category_icon || 'storefront') as keyof typeof Ionicons.glyphMap;
   const hasOffer = entity.has_active_offer;
@@ -85,8 +87,8 @@ function PinMarkerView({ entity, tier, selected, mine, emphasis, distanceLabel, 
                 <View style={[styles.offerBadge, styles.offerBadgeLow]}>
                   <Ionicons name="flash" size={11} color={colors.ink} />
                 </View>
-              ) : entity.has_hours && entity.is_open_now ? (
-                <View style={styles.gOpen} />
+              ) : entity.has_hours ? (
+                <View style={[styles.gOpen, { backgroundColor: statusColor }]} />
               ) : null}
             </View>
           )}
@@ -124,7 +126,7 @@ function PinMarkerView({ entity, tier, selected, mine, emphasis, distanceLabel, 
           </View>
         ) : null}
         {tier === 'far' ? (
-          <View style={[styles.pinFar, { backgroundColor: open ? colors.brandRef : '#8E929A' }, selected && styles.pinFarSelected]} />
+          <View style={[styles.pinFar, { backgroundColor: statusColor }, selected && styles.pinFarSelected]} />
         ) : (
           <View style={!open && entity.has_hours ? styles.closedFade : null}>
             <View style={[styles.gPin, tier === 'mid' && styles.gPinSmall, selected && styles.gPinSelected]}>
@@ -134,8 +136,8 @@ function PinMarkerView({ entity, tier, selected, mine, emphasis, distanceLabel, 
               <View style={[styles.offerBadge, styles.offerBadgeLow]}>
                 <Ionicons name="flash" size={11} color={colors.ink} />
               </View>
-            ) : entity.has_hours && entity.is_open_now ? (
-              <View style={styles.gOpen} />
+            ) : entity.has_hours ? (
+              <View style={[styles.gOpen, { backgroundColor: statusColor }]} />
             ) : null}
           </View>
         )}

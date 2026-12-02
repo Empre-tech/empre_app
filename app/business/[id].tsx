@@ -1332,7 +1332,7 @@ const styles = StyleSheet.create({
   openBadgeClosed: { backgroundColor: colors.line },
   openDot: { width: 6, height: 6, borderRadius: 3 },
   openDotOpen: { backgroundColor: colors.verified },
-  openDotClosed: { backgroundColor: colors.muted },
+  openDotClosed: { backgroundColor: colors.primary },
   openBadgeText: { fontSize: 12, fontFamily: fonts.ui.semibold },
   openBadgeTextOpen: { color: colors.verified },
   openBadgeTextClosed: { color: colors.muted },

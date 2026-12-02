@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   statusClosed: { backgroundColor: colors.well },
   openDot: { width: 6, height: 6, borderRadius: 3 },
   openDotOpen: { backgroundColor: colors.verified },
-  openDotClosed: { backgroundColor: colors.muted },
+  openDotClosed: { backgroundColor: colors.primary },
   statusText: { fontSize: 12, fontFamily: fonts.ui.bold },
   statusTextOpen: { color: colors.verified },
   statusTextClosed: { color: colors.muted },
