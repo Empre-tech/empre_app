@@ -12,6 +12,8 @@ export interface EqPart {
   t: string;
   bold?: boolean;
   result?: boolean;
+  /** Una pérdida: en rojo claro. */
+  loss?: boolean;
 }
 
 export interface PreviewRow {
@@ -68,7 +70,7 @@ const live = <T extends { status: string }>(list: T[]) => list.filter((x) => x.s
 /** «Te quedó hoy» de un negocio: la cuenta, la venta más grande, los gastos más grandes y lo que no cuenta. */
 /** El resultado de la cuenta: «= te quedó $X» en verde, o «= salió $X más de lo que entró» en tinta (nunca una pérdida en verde). */
 function result(left: number, start = false): EqPart[] {
-  if (left < 0) return [{ t: start ? 'Salió ' : ' = salió ' }, { t: formatPesos(Math.abs(left)), bold: true }, { t: ' más de lo que entró' }];
+  if (left < 0) return [{ t: start ? 'Salió ' : ' = salió ' }, { t: formatPesos(Math.abs(left)), bold: true, loss: true }, { t: ' más de lo que entró' }];
   return [{ t: start ? 'Te quedó ' : ' = te quedó ' }, { t: formatPesos(left), bold: true, result: true }];
 }
 

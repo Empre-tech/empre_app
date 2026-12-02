@@ -219,7 +219,7 @@ export default function ActivityScreen() {
               <View style={{ gap: 2 }}>
                 {/* Una pérdida nunca en verde (2026-12-02): se dice en palabras y en rojo. */}
                 <Text style={styles.goalLabel}>{weekLeft < 0 ? 'Salió más de lo que entró' : 'Te quedaron'}</Text>
-                <Text style={[styles.goalValue, weekLeft < 0 && { color: colors.danger }]}>{formatPesos(Math.abs(weekLeft))}</Text>
+                <Text style={[styles.goalValue, weekLeft < 0 && { color: colors.loss }]}>{formatPesos(Math.abs(weekLeft))}</Text>
                 <Text style={styles.goalSub}>{`Entró ${formatPesos(wk.current.entered ?? wk.current.sales_total)} · salió ${formatPesos(wk.current.out ?? wk.current.expenses_total)}`}</Text>
               </View>
             ) : null}

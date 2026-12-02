@@ -116,7 +116,7 @@ function Full({ a, entityId, range, entered, out, onRange }: { a: Analytics; ent
                 <Text style={styles.label} numberOfLines={1}>
                   {left >= 0 ? `${name} te quedaron` : `${name} salió más de lo que entró`}
                 </Text>
-                <Text style={[styles.hero, left < 0 && { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>
+                <Text style={[styles.hero, left < 0 && { color: colors.loss }]} numberOfLines={1} adjustsFontSizeToFit>
                   {formatPesos(Math.abs(left))}
                 </Text>
               </View>

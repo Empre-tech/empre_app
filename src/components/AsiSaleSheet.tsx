@@ -43,7 +43,7 @@ export function AsiSaleSheet({
           {/* La cuenta en palabras: cada número dice qué es */}
           <Text style={styles.eq}>
             {p.equation.map((x, i) => (
-              <Text key={i} style={[x.bold && styles.eqBold, x.result && styles.eqResult]}>
+              <Text key={i} style={[x.bold && styles.eqBold, x.result && styles.eqResult, x.loss && styles.eqLoss]}>
                 {x.t}
               </Text>
             ))}
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   eq: { fontSize: 16, lineHeight: 24, fontFamily: fonts.ui.medium, color: colors.ink },
   eqBold: { fontFamily: fonts.ui.extrabold },
   eqResult: { color: colors.finance },
+  eqLoss: { color: colors.loss },
   card: { paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.line },

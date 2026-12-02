@@ -36,6 +36,8 @@ export const colors = {
   verified: '#0A6E35', // abierto, verificado, hecho (texto): verde (revisión UX 2026-12-02)
   verifiedSoft: '#E8F5EC',
   danger: '#2B2622', // errores: negro con ícono, nunca rojo
+  /** Pérdidas (salió más de lo que entró): rojo claro (usuario, 2026-12-02). 3,9:1 sobre blanco: para cifras grandes. */
+  loss: '#E05252',
   success: '#0A6E35',
   warning: '#2B2622', // se acaba pronto: negro y subrayado, no naranja
   hairline: '#E7E5E4',

@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   kept: { minHeight: 44, paddingTop: 10, justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.line },
   keptValue: { ...typeScale.figure, color: colors.finance },
   // Una pérdida nunca en verde (revisión 2026-12-02): en tinta y dicha en palabras.
-  lost: { color: colors.ink },
+  lost: { color: colors.loss },
   keptLine: { ...typeScale.body, color: colors.muted },
   bizFoot: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line },
   footReq: { flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 8 },
